@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" class="midnight">
+<head>
+<title>Alankar Jewellery - The Cinematics</title>
+
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#152235"><meta name="description" content="Alankar Jewellery. An exploration of fine jewellery, sculptural gold, luminous diamonds and colour. Find the piece that feels like you.">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="heritage.css"><link rel="stylesheet" href="midnight.css?v=4"><script src="app.js?v=4" defer></script>
+
+</head>
+<body>
+<div class="curtain-reveal" aria-hidden="true"><div></div><div></div><span><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt=""><small>A STORY IN EVERY JEWEL</small></span></div>
+<div class="reading-progress" aria-hidden="true"></div>
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7ZM8 8V6a4 4 0 0 1 8 0v2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20 4.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-8.5a5 5 0 0 0 0-7Z"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol><symbol id="i-spark" viewBox="0 0 32 32"><path d="M16 2c0 9-5 14-14 14 9 0 14 5 14 14 0-9 5-14 14-14C21 16 16 11 16 2Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="header" id="header">
+<div class="nav-start"><button class="icon menu-button" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button><nav class="desktop-nav" aria-label="Main navigation"><a href="index.html#signature">Jewellery</a><a href="index.html#collections">Collections</a><a href="index.html#diamonds">The diamond salon</a><a href="cinema.html">The Cinema</a><a href="page5.html">The Cinematics</a></nav></div>
+<a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a>
+<div class="nav-end"><button class="text-button find-button" data-open="finder">Find your piece</button><button class="icon" data-open="search" aria-label="Search jewellery"><svg><use href="#i-search"/></svg></button><button class="icon favourites-button" data-open="favourites" aria-label="Open favourites"><svg><use href="#i-heart"/></svg><span class="badge" id="saved-count" hidden></span></button><button class="icon" data-open="bag" aria-label="Open shopping bag"><svg><use href="#i-bag"/></svg><span class="badge" id="bag-count" hidden></span></button></div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" hidden aria-label="Mobile navigation"><a href="index.html#signature">Jewellery <span>01</span></a><a href="index.html#collections">Collections <span>02</span></a><a href="index.html#diamonds">The diamond salon <span>03</span></a><a href="index.html#maison">The maison <span>04</span></a><a href="cinema.html">The Cinema <span>05</span></a><button data-open="finder">Find your piece <span>04</span></button><button data-open="favourites">Your favourites <span>05</span></button><a href="page5.html">The Cinematics <span>05</span></a><p>Beautiful things.<br><em>Even more beautiful stories.</em></p></nav>
+<main id="main">
+
+<style>
+  :root {
+    --bg-color: #050505;
+  }
+  body, html {
+    background-color: var(--bg-color);
+  }
+  #main {
+    background-color: var(--bg-color);
+  }
+  .video-exhibition {
+    position: relative;
+    width: 100%;
+    min-height: 400vh; /* Long scroll */
+    background: var(--bg-color);
+    overflow: hidden;
+    padding: 10rem 0;
+  }
+  .exhibition-header {
+    position: sticky;
+    top: 40vh;
+    text-align: center;
+    color: #fff;
+    z-index: 10;
+    pointer-events: none;
+    mix-blend-mode: difference;
+  }
+  .exhibition-header h1 {
+    font-size: 8vw;
+    font-weight: 200;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .exhibition-header p {
+    font-size: 1.5rem;
+    font-weight: 300;
+    opacity: 0.8;
+  }
+  .video-cloud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .video-item {
+    position: absolute;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.6s, z-index 0s;
+    background: #111;
+    cursor: pointer;
+    will-change: transform;
+    z-index: 1;
+  }
+  .video-item video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.6;
+    transition: opacity 0.5s;
+  }
+  .video-item:hover {
+    transform: scale(1.15) !important;
+    box-shadow: 0 40px 80px rgba(255,255,255,0.1);
+    z-index: 20 !important;
+  }
+  .video-item:hover video {
+    opacity: 1;
+  }
+  
+  /* The fullscreen overlay player */
+  #video-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  #video-modal.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  #video-modal video {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 0 50px rgba(255,255,255,0.1);
+  }
+  #close-modal {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 2rem;
+    cursor: pointer;
+  }
+</style>
+
+<section class="video-exhibition" id="exhibition">
+  <div class="exhibition-header">
+    <h1>The <em>Cinematics</em></h1>
+    <p>A mesmerizing scroll experience.</p>
+  </div>
+  <div class="video-cloud" id="cloud">
+
+    <div class="video-item" style="top: 61.46669225658319%; left: 6.750752865586685%; width: 20.500586367382386vw; height: 20.500586367382386vw;" data-speed="0.21163034282011514">
+      <video src="videos/gallery-01.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 64.93305233033075%; left: 67.45256973933918%; width: 16.738776652588324vw; height: 25.108164978882485vw;" data-speed="0.1254261435854269">
+      <video src="videos/gallery-02.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 22.333331656735112%; left: 40.374870167235365%; width: 15.530719393677273vw; height: 15.530719393677273vw;" data-speed="-0.6728156903379228">
+      <video src="videos/gallery-03.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 22.500977849784793%; left: 46.24859787131361%; width: 31.188609133556533vw; height: 31.188609133556533vw;" data-speed="0.7070458937038139">
+      <video src="videos/gallery-04.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 66.9269637339051%; left: 28.817536156259433%; width: 18.10958999623563vw; height: 27.164384994353448vw;" data-speed="-0.181768221215879">
+      <video src="videos/gallery-05.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 10.994623045512153%; left: 64.32460564432219%; width: 27.074520627337822vw; height: 27.074520627337822vw;" data-speed="0.6837854293550543">
+      <video src="videos/gallery-06.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 92.49976605008146%; left: 31.497406404584744%; width: 26.04081262546454vw; height: 18.228568837825176vw;" data-speed="-0.5948158018913968">
+      <video src="videos/gallery-07.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 55.69374950887887%; left: 54.32002853504464%; width: 15.916487673113245vw; height: 15.916487673113245vw;" data-speed="0.7184546726309535">
+      <video src="videos/gallery-08.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 81.54454805440866%; left: 65.65385667286887%; width: 22.602524500783325vw; height: 33.90378675117499vw;" data-speed="-0.6085475554115202">
+      <video src="videos/gallery-09.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 17.126831035515888%; left: 29.868949015926503%; width: 28.403503487553866vw; height: 19.882452441287704vw;" data-speed="0.8493236701699952">
+      <video src="videos/gallery-10.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 58.649183527029905%; left: 16.97970537386679%; width: 29.582535959006982vw; height: 29.582535959006982vw;" data-speed="-0.46980816948089266">
+      <video src="videos/gallery-11.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 94.02567160920336%; left: 49.7999831897865%; width: 26.138994875492926vw; height: 18.297296412845046vw;" data-speed="0.3594261875322575">
+      <video src="videos/gallery-12.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 23.301470692661706%; left: 7.2470170732826436%; width: 21.309060961181636vw; height: 31.963591441772454vw;" data-speed="-0.1529508841692378">
+      <video src="videos/gallery-13.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 21.774268597035075%; left: 39.946188164459414%; width: 32.69366307773405vw; height: 22.885564154413835vw;" data-speed="-0.46708148206991906">
+      <video src="videos/gallery-14.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 14.985619715872087%; left: 57.14922874641246%; width: 25.779545793345807vw; height: 18.045682055342063vw;" data-speed="-0.5676687921788325">
+      <video src="videos/gallery-15.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 35.66566926536582%; left: 74.81280445924126%; width: 17.766634897817116vw; height: 26.649952346725676vw;" data-speed="0.1727275297390351">
+      <video src="videos/gallery-16.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 82.08257059899992%; left: 15.698892354378275%; width: 18.199640034449004vw; height: 12.739748024114302vw;" data-speed="0.43772797343974723">
+      <video src="videos/gallery-17.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 37.78335998572851%; left: 46.71218998527897%; width: 24.360997755693546vw; height: 36.54149663354032vw;" data-speed="0.8768627020908946">
+      <video src="videos/gallery-18.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 65.26635715385622%; left: 13.018622008858065%; width: 32.69576900258218vw; height: 49.04365350387327vw;" data-speed="-0.7148789861259568">
+      <video src="videos/gallery-19.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 12.374352144416509%; left: 35.43356754683735%; width: 24.07447412658413vw; height: 16.852131888608888vw;" data-speed="-0.8006823523025552">
+      <video src="videos/gallery-20.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 92.38559319492063%; left: 58.33735393364452%; width: 25.153633492086506vw; height: 25.153633492086506vw;" data-speed="-0.7964148558694135">
+      <video src="videos/gallery-21.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+    <div class="video-item" style="top: 80.27524938003944%; left: 40.53640173843439%; width: 18.97822203529466vw; height: 28.46733305294199vw;" data-speed="0.710008640060121">
+      <video src="videos/gallery-22.mp4#t=0.1" muted loop playsinline preload="metadata"></video>
+    </div>
+    
+  </div>
+</section>
+
+<div id="video-modal">
+  <button id="close-modal">&times;</button>
+  <video id="modal-player" controls playsinline preload="none"></video>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const items = document.querySelectorAll('.video-item');
+    const cloud = document.getElementById('cloud');
+    
+    // Parallax Scroll Effect
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      items.forEach(item => {
+        const speed = parseFloat(item.getAttribute('data-speed'));
+        const yPos = scrollY * speed;
+        // Don't apply transform if hovered
+        if (!item.matches(':hover')) {
+          item.style.transform = `translateY(${yPos}px)`;
+        }
+      });
+    }, { passive: true });
+    
+    // Play on Hover
+    items.forEach(item => {
+      const vid = item.querySelector('video');
+      item.addEventListener('mouseenter', () => {
+         vid.play().catch(e => {});
+      });
+      item.addEventListener('mouseleave', () => {
+         vid.pause();
+         // Re-apply current scroll transform
+         const speed = parseFloat(item.getAttribute('data-speed'));
+         item.style.transform = `translateY(${window.scrollY * speed}px)`;
+      });
+      
+      // Open modal on click
+      item.addEventListener('click', () => {
+         const modal = document.getElementById('video-modal');
+         const player = document.getElementById('modal-player');
+         player.src = vid.src.split('#')[0]; // remove #t=0.1
+         modal.classList.add('active');
+         player.play().catch(e=>{});
+      });
+    });
+    
+    // Close modal
+    document.getElementById('close-modal').addEventListener('click', () => {
+      const modal = document.getElementById('video-modal');
+      const player = document.getElementById('modal-player');
+      modal.classList.remove('active');
+      player.pause();
+      player.src = '';
+    });
+  });
+</script>
+
+</main>
+<footer><div class="footer-main"><div class="footer-brand"><a class="brand-logo-link" href="index.html#home" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a><p>Beautiful things.<br>Even more beautiful stories.</p></div><div><p class="eyebrow">Explore</p><button data-category="rings">Rings</button><button data-category="necklaces">Necklaces</button><button data-category="earrings">Earrings</button><button data-category="bracelets">Bracelets</button><a href="index.html#diamonds">The diamond salon</a><button data-open="catalog">All jewellery</button></div><div><p class="eyebrow">Make it yours</p><button data-open="finder">Find your signature</button><button data-open="favourites">Your favourites</button><button data-open="bag">Your selection</button><a href="index.html#care">Jewellery care</a></div><div class="footer-note"><p class="eyebrow">A note from the maison</p><h3>Good taste.<br><em>No special occasion required.</em></h3><a class="underline-button" href="index.html#signature">Find your forever piece</a></div></div><div class="footer-bottom"><p>© <span id="year">2026</span> Alankar Jewellery</p><p>Concept boutique · Illustrative products & prices · INR</p><a href="index.html#home">Back to top</a></div></footer>
+<dialog id="catalog-dialog" class="catalog-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery / THE COLLECTION</p><h2 id="catalog-title">Find your <em>favourite.</em></h2></div><button class="icon" data-close aria-label="Close collection"><svg><use href="#i-close"/></svg></button></div><label class="search-box"><svg><use href="#i-search"/></svg><input id="catalog-search" type="search" placeholder="Search by name, gemstone or style…" aria-label="Search jewellery"></label><div class="catalog-controls"><div class="category-tabs" id="catalog-tabs"><button data-filter="all" class="active">All</button><button data-filter="rings">Rings</button><button data-filter="necklaces">Necklaces</button><button data-filter="earrings">Earrings</button><button data-filter="bracelets">Bracelets</button><button data-filter="diamonds">Diamonds</button></div><select id="sort-products" aria-label="Sort jewellery"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div><div class="product-grid" id="catalog-grid"></div><div class="empty-state" id="catalog-empty" hidden><svg><use href="#i-heart"/></svg><h3>A little room for something special.</h3><p id="empty-copy">No pieces found. Try another search.</p><button class="button dark" id="reset-search">Explore all pieces</button></div></dialog>
+<dialog id="product-dialog" class="product-dialog"><button class="icon floating-close" data-close aria-label="Close product details"><svg><use href="#i-close"/></svg></button><div id="product-detail"></div></dialog>
+<dialog id="bag-dialog" class="bag-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery</p><h2>Your <em>selection.</em></h2></div><button class="icon" data-close aria-label="Close shopping bag"><svg><use href="#i-close"/></svg></button></div><div id="bag-items"></div><div id="bag-summary"></div></dialog>
+<dialog id="finder-dialog" class="finder-dialog"><button class="icon floating-close" data-close aria-label="Close signature finder"><svg><use href="#i-close"/></svg></button><div id="finder-content"></div></dialog>
+<dialog id="film-dialog" class="film-dialog"><button class="icon floating-close" data-close aria-label="Close film"><svg><use href="#i-close"/></svg></button><video id="cinema-player" controls playsinline preload="none" aria-label="Alankar Jewellery film"></video><div class="cinema-caption"><span id="cinema-title">The diamond study</span><small>Alankar Jewellery — A study of light and form</small></div></dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

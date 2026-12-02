@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" class="midnight">
+<head>
+  <meta charset="UTF-8">
+  <title>Alankar Jewellery - The Cinema</title>
+  
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#152235"><meta name="description" content="Alankar Jewellery. An exploration of fine jewellery, sculptural gold, luminous diamonds and colour. Find the piece that feels like you.">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="heritage.css"><link rel="stylesheet" href="midnight.css?v=4"><script src="app.js?v=4" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    /* Dark Theme Override for this page */
+    
+    #main { background: #000; color: #fff; }
+    
+    .tunnel-wrapper {
+      height: 3300vh; /* Very long scroll for smooth fly-through */
+      position: relative;
+      background: #000;
+    }
+    .tunnel-container {
+      position: sticky;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+      perspective: 1200px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #111 0%, #000 100%);
+    }
+    .tunnel-title {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .tunnel-title h1 {
+      font-size: 8vw;
+      font-weight: 200;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      mix-blend-mode: exclusion;
+    }
+    .tunnel-title p {
+      font-size: 1.5vw;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.5);
+    }
+    .tunnel-scene {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+    .video-card {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 320px;
+      height: 480px;
+      margin-left: -160px;
+      margin-top: -240px;
+      transform-style: preserve-3d;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 0 50px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.1);
+      background: #000;
+      cursor: crosshair;
+      transition: box-shadow 0.3s;
+    }
+    .video-card video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+    .video-card:hover {
+      box-shadow: 0 0 60px rgba(255,255,255,0.2), 0 0 0 1px rgba(255,255,255,0.3);
+      z-index: 999 !important;
+    }
+    .video-card:hover video {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+<div class="curtain-reveal" aria-hidden="true"><div></div><div></div><span><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt=""><small>A STORY IN EVERY JEWEL</small></span></div>
+<div class="reading-progress" aria-hidden="true"></div>
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7ZM8 8V6a4 4 0 0 1 8 0v2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20 4.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-8.5a5 5 0 0 0 0-7Z"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol><symbol id="i-spark" viewBox="0 0 32 32"><path d="M16 2c0 9-5 14-14 14 9 0 14 5 14 14 0-9 5-14 14-14C21 16 16 11 16 2Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="header" id="header">
+<div class="nav-start"><button class="icon menu-button" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button><nav class="desktop-nav" aria-label="Main navigation"><a href="index.html#signature">Jewellery</a><a href="index.html#collections">Collections</a><a href="index.html#diamonds">The diamond salon</a><a href="cinema.html">The Cinema</a></nav></div>
+<a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a>
+<div class="nav-end"><button class="text-button find-button" data-open="finder">Find your piece</button><button class="icon" data-open="search" aria-label="Search jewellery"><svg><use href="#i-search"/></svg></button><button class="icon favourites-button" data-open="favourites" aria-label="Open favourites"><svg><use href="#i-heart"/></svg><span class="badge" id="saved-count" hidden></span></button><button class="icon" data-open="bag" aria-label="Open shopping bag"><svg><use href="#i-bag"/></svg><span class="badge" id="bag-count" hidden></span></button></div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" hidden aria-label="Mobile navigation"><a href="index.html#signature">Jewellery <span>01</span></a><a href="index.html#collections">Collections <span>02</span></a><a href="index.html#diamonds">The diamond salon <span>03</span></a><a href="index.html#maison">The maison <span>04</span></a><a href="cinema.html">The Cinema <span>05</span></a><button data-open="finder">Find your piece <span>04</span></button><button data-open="favourites">Your favourites <span>05</span></button><p>Beautiful things.<br><em>Even more beautiful stories.</em></p></nav>
+<main id="main">
+
+  <section class="tunnel-wrapper" id="tunnel">
+    <div class="tunnel-container">
+      <div class="tunnel-title" id="t-title">
+        <h1>Cinéma</h1>
+        <p>A VISUAL JOURNEY</p>
+      </div>
+      <div class="tunnel-scene" id="scene">
+
+        <div class="video-card" data-z="0" style="transform: translate3d(450.0px, 0.0px, 0px) rotateX(-0.0deg) rotateY(22.5deg) rotateZ(0.0deg)">
+          <video src="videos/gallery-01.mp4" muted loop playsinline preload="metadata" data-index="0"></video>
+        </div>
+    
+        <div class="video-card" data-z="-800" style="transform: translate3d(-331.82717199356046px, 303.9584312480179px, -800px) rotateX(-15.197921562400897deg) rotateY(-16.591358599678024deg) rotateZ(4.207354924039483deg)">
+          <video src="videos/gallery-02.mp4" muted loop playsinline preload="metadata" data-index="1"></video>
+        </div>
+    
+        <div class="video-card" data-z="-1600" style="transform: translate3d(39.37454254775088px, -448.2740739761283px, -1600px) rotateX(22.413703698806415deg) rotateY(1.968727127387544deg) rotateZ(4.546487134128409deg)">
+          <video src="videos/gallery-03.mp4" muted loop playsinline preload="metadata" data-index="2"></video>
+        </div>
+    
+        <div class="video-card" data-z="-2400" style="transform: translate3d(273.75809153951485px, 357.1505387321187px, -2400px) rotateX(-17.857526936605936deg) rotateY(13.687904576975743deg) rotateZ(0.7056000402993361deg)">
+          <video src="videos/gallery-04.mp4" muted loop playsinline preload="metadata" data-index="3"></video>
+        </div>
+    
+        <div class="video-card" data-z="-3200" style="transform: translate3d(-443.10953510735715px, -78.44705155034084px, -3200px) rotateX(3.9223525775170422deg) rotateY(-22.155476755367857deg) rotateZ(-3.7840124765396412deg)">
+          <video src="videos/gallery-05.mp4" muted loop playsinline preload="metadata" data-index="4"></video>
+        </div>
+    
+        <div class="video-card" data-z="-4000" style="transform: translate3d(379.7342814296215px, -241.45781310019572px, -4000px) rotateX(12.072890655009786deg) rotateY(18.986714071481074deg) rotateZ(-4.794621373315692deg)">
+          <video src="videos/gallery-06.mp4" muted loop playsinline preload="metadata" data-index="5"></video>
+        </div>
+    
+        <div class="video-card" data-z="-4800" style="transform: translate3d(-116.91781029618936px, 434.54599944717506px, -4800px) rotateX(-21.727299972358754deg) rotateY(-5.845890514809469deg) rotateZ(-1.3970774909946293deg)">
+          <video src="videos/gallery-07.mp4" muted loop playsinline preload="metadata" data-index="6"></video>
+        </div>
+    
+        <div class="video-card" data-z="-5600" style="transform: translate3d(-207.30536433511313px, -399.40516511167704px, -5600px) rotateX(19.970258255583854deg) rotateY(-10.365268216755657deg) rotateZ(3.2849329935939453deg)">
+          <video src="videos/gallery-08.mp4" muted loop playsinline preload="metadata" data-index="7"></video>
+        </div>
+    
+        <div class="video-card" data-z="-6400" style="transform: translate3d(422.6491560135919px, 154.49171796895294px, -6400px) rotateX(-7.724585898447647deg) rotateY(21.132457800679596deg) rotateZ(4.946791233116909deg)">
+          <video src="videos/gallery-09.mp4" muted loop playsinline preload="metadata" data-index="8"></video>
+        </div>
+    
+        <div class="video-card" data-z="-7200" style="transform: translate3d(-416.0122987113541px, 171.56272124472454px, -7200px) rotateX(-8.578136062236227deg) rotateY(-20.800614935567708deg) rotateZ(2.060592426208783deg)">
+          <video src="videos/gallery-10.mp4" muted loop playsinline preload="metadata" data-index="9"></video>
+        </div>
+    
+        <div class="video-card" data-z="-8000" style="transform: translate3d(190.88055330164863px, -407.5102629029807px, -8000px) rotateX(20.375513145149036deg) rotateY(9.544027665082432deg) rotateZ(-2.7201055544468487deg)">
+          <video src="videos/gallery-11.mp4" muted loop playsinline preload="metadata" data-index="10"></video>
+        </div>
+    
+        <div class="video-card" data-z="-8800" style="transform: translate3d(134.50405786401222px, 429.4282925217136px, -8800px) rotateX(-21.471414626085682deg) rotateY(6.725202893200612deg) rotateZ(-4.9999510327535175deg)">
+          <video src="videos/gallery-12.mp4" muted loop playsinline preload="metadata" data-index="11"></video>
+        </div>
+    
+        <div class="video-card" data-z="-9600" style="transform: translate3d(-389.2454472690857px, -225.805185459257px, -9600px) rotateX(11.29025927296285deg) rotateY(-19.462272363454286deg) rotateZ(-2.6828645900021746deg)">
+          <video src="videos/gallery-13.mp4" muted loop playsinline preload="metadata" data-index="12"></video>
+        </div>
+    
+        <div class="video-card" data-z="-10400" style="transform: translate3d(439.55023537451746px, -96.41364313314946px, -10400px) rotateX(4.820682156657473deg) rotateY(21.977511768725876deg) rotateZ(2.1008351841332047deg)">
+          <video src="videos/gallery-14.mp4" muted loop playsinline preload="metadata" data-index="13"></video>
+        </div>
+    
+        <div class="video-card" data-z="-11200" style="transform: translate3d(-258.9977151906044px, 367.9948145368988px, -11200px) rotateX(-18.39974072684494deg) rotateY(-12.949885759530222deg) rotateZ(4.953036778474352deg)">
+          <video src="videos/gallery-15.mp4" muted loop playsinline preload="metadata" data-index="14"></video>
+        </div>
+    
+        <div class="video-card" data-z="-12000" style="transform: translate3d(-57.5836603323321px, -446.3004840494021px, -12000px) rotateX(22.315024202470106deg) rotateY(-2.8791830166166053deg) rotateZ(3.251439200785584deg)">
+          <video src="videos/gallery-16.mp4" muted loop playsinline preload="metadata" data-index="15"></video>
+        </div>
+    
+        <div class="video-card" data-z="-12800" style="transform: translate3d(343.9213736844511px, 290.20352982519034px, -12800px) rotateX(-14.510176491259518deg) rotateY(17.196068684222556deg) rotateZ(-1.4395165833253265deg)">
+          <video src="videos/gallery-17.mp4" muted loop playsinline preload="metadata" data-index="16"></video>
+        </div>
+    
+        <div class="video-card" data-z="-13600" style="transform: translate3d(-449.62725885812034px, 18.311965807439186px, -13600px) rotateX(-0.9155982903719594deg) rotateY(-22.481362942906017deg) rotateZ(-4.806987459397784deg)">
+          <video src="videos/gallery-18.mp4" muted loop playsinline preload="metadata" data-index="17"></video>
+        </div>
+    
+        <div class="video-card" data-z="-14400" style="transform: translate3d(319.18325635157754px, -317.2097868364139px, -14400px) rotateX(15.860489341820696deg) rotateY(15.959162817578878deg) rotateZ(-3.754936233858381deg)">
+          <video src="videos/gallery-19.mp4" muted loop playsinline preload="metadata" data-index="18"></video>
+        </div>
+    
+        <div class="video-card" data-z="-15200" style="transform: translate3d(-21.1001958211694px, 449.5050408352595px, -15200px) rotateX(-22.475252041762975deg) rotateY(-1.0550097910584701deg) rotateZ(0.7493860483147617deg)">
+          <video src="videos/gallery-20.mp4" muted loop playsinline preload="metadata" data-index="19"></video>
+        </div>
+    
+        <div class="video-card" data-z="-16000" style="transform: translate3d(-288.06495276113986px, -345.71459759565005px, -16000px) rotateX(17.285729879782505deg) rotateY(-14.403247638056994deg) rotateZ(4.564726253638138deg)">
+          <video src="videos/gallery-21.mp4" muted loop playsinline preload="metadata" data-index="20"></video>
+        </div>
+    
+        <div class="video-card" data-z="-16800" style="transform: translate3d(445.9347674886695px, 60.35050244054571px, -16800px) rotateX(-3.0175251220272856deg) rotateY(22.296738374433474deg) rotateZ(4.18327819268028deg)">
+          <video src="videos/gallery-22.mp4" muted loop playsinline preload="metadata" data-index="21"></video>
+        </div>
+    
+      </div>
+    </div>
+  </section>
+
+</main>
+<footer><div class="footer-main"><div class="footer-brand"><a class="brand-logo-link" href="index.html#home" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a><p>Beautiful things.<br>Even more beautiful stories.</p></div><div><p class="eyebrow">Explore</p><button data-category="rings">Rings</button><button data-category="necklaces">Necklaces</button><button data-category="earrings">Earrings</button><button data-category="bracelets">Bracelets</button><a href="index.html#diamonds">The diamond salon</a><button data-open="catalog">All jewellery</button></div><div><p class="eyebrow">Make it yours</p><button data-open="finder">Find your signature</button><button data-open="favourites">Your favourites</button><button data-open="bag">Your selection</button><a href="index.html#care">Jewellery care</a></div><div class="footer-note"><p class="eyebrow">A note from the maison</p><h3>Good taste.<br><em>No special occasion required.</em></h3><a class="underline-button" href="index.html#signature">Find your forever piece</a></div></div><div class="footer-bottom"><p>© <span id="year">2026</span> Alankar Jewellery</p><p>Concept boutique · Illustrative products & prices · INR</p><a href="index.html#home">Back to top</a></div></footer>
+<dialog id="catalog-dialog" class="catalog-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery / THE COLLECTION</p><h2 id="catalog-title">Find your <em>favourite.</em></h2></div><button class="icon" data-close aria-label="Close collection"><svg><use href="#i-close"/></svg></button></div><label class="search-box"><svg><use href="#i-search"/></svg><input id="catalog-search" type="search" placeholder="Search by name, gemstone or style…" aria-label="Search jewellery"></label><div class="catalog-controls"><div class="category-tabs" id="catalog-tabs"><button data-filter="all" class="active">All</button><button data-filter="rings">Rings</button><button data-filter="necklaces">Necklaces</button><button data-filter="earrings">Earrings</button><button data-filter="bracelets">Bracelets</button><button data-filter="diamonds">Diamonds</button></div><select id="sort-products" aria-label="Sort jewellery"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div><div class="product-grid" id="catalog-grid"></div><div class="empty-state" id="catalog-empty" hidden><svg><use href="#i-heart"/></svg><h3>A little room for something special.</h3><p id="empty-copy">No pieces found. Try another search.</p><button class="button dark" id="reset-search">Explore all pieces</button></div></dialog>
+<dialog id="product-dialog" class="product-dialog"><button class="icon floating-close" data-close aria-label="Close product details"><svg><use href="#i-close"/></svg></button><div id="product-detail"></div></dialog>
+<dialog id="bag-dialog" class="bag-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery</p><h2>Your <em>selection.</em></h2></div><button class="icon" data-close aria-label="Close shopping bag"><svg><use href="#i-close"/></svg></button></div><div id="bag-items"></div><div id="bag-summary"></div></dialog>
+<dialog id="finder-dialog" class="finder-dialog"><button class="icon floating-close" data-close aria-label="Close signature finder"><svg><use href="#i-close"/></svg></button><div id="finder-content"></div></dialog>
+<dialog id="film-dialog" class="film-dialog"><button class="icon floating-close" data-close aria-label="Close film"><svg><use href="#i-close"/></svg></button><video id="cinema-player" controls playsinline preload="none" aria-label="Alankar Jewellery film"></video><div class="cinema-caption"><span id="cinema-title">The diamond study</span><small>Alankar Jewellery — A study of light and form</small></div></dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+
+  <script>
+    const cards = [...document.querySelectorAll('.video-card')];
+    const totalZ = 17600;
+    
+    // Play/Pause logic based on Z-depth to save performance
+    // Only play videos that are within a certain Z-range of the camera
+    function updateVideos(progress) {
+       const cameraZ = progress * totalZ;
+       cards.forEach(card => {
+         const cardZ = parseFloat(card.getAttribute('data-z'));
+         const relativeZ = cardZ + cameraZ; // 0 means at camera, positive means behind camera
+         
+         const vid = card.querySelector('video');
+         // If video is approaching (-1500 to 500)
+         if (relativeZ > -2500 && relativeZ < 1000) {
+            if (vid.paused) vid.play().catch(e=>{});
+            // Fade opacity for depth effect
+            const alpha = 1 - Math.abs(relativeZ + 500) / 1500;
+            card.style.opacity = Math.max(0, Math.min(1, alpha));
+         } else {
+            if (!vid.paused) vid.pause();
+            card.style.opacity = 0;
+         }
+       });
+    }
+
+    // Fly through animation
+    if (window.gsap && window.ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#tunnel",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1,
+          onUpdate: (self) => updateVideos(self.progress)
+        }
+      });
+
+      // Move the entire scene forward on the Z axis
+      tl.to("#scene", {
+        z: totalZ + 1000, // Move past the last card
+        ease: "none"
+      }, 0);
+
+      // Fade out title at start
+      tl.to("#t-title", {
+        opacity: 0,
+        scale: 1.5,
+        ease: "power1.in",
+        duration: 0.1
+      }, 0);
+
+    } else {
+      // Keep the fly-through usable when the external animation library is unavailable.
+      const tunnel = document.getElementById('tunnel');
+      const scene = document.getElementById('scene');
+      const title = document.getElementById('t-title');
+      const updateTunnel = () => {
+        const travel = Math.max(1, tunnel.offsetHeight - innerHeight);
+        const progress = Math.min(1, Math.max(0, -tunnel.getBoundingClientRect().top / travel));
+        scene.style.transform = 'translateZ(' + (progress * (totalZ + 1000)) + 'px)';
+        title.style.opacity = String(Math.max(0, 1 - progress * 5));
+        updateVideos(progress);
+      };
+      addEventListener('scroll', updateTunnel, { passive: true });
+      addEventListener('resize', updateTunnel);
+      updateTunnel();
+    }
+
+    // Initial check
+    updateVideos(0);
+    
+    // Unmute on hover
+    cards.forEach(card => {
+      const v = card.querySelector('video');
+      card.addEventListener('mouseenter', () => { v.muted = false; });
+      card.addEventListener('mouseleave', () => { v.muted = true; });
+    });
+  </script>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#152235">
+<meta name="description" content="Manage your Alankar Jewellery session and sign out.">
+<title>Alankar Jewellery — Sign Out</title>
+<link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="heritage.css?v=7">
+<link rel="stylesheet" href="midnight.css?v=7">
+<link rel="stylesheet" href="auth.css?v=1">
+<script src="auth.js?v=1" defer></script>
+</head>
+<body data-auth-page="logout">
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter></defs></svg>
+<header class="header scrolled" id="header">
+  <div class="nav-start">
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="index.html#signature">Jewellery</a>
+      <a href="index.html#collections">Collections</a>
+      <a href="index.html#diamonds">The diamond salon</a>
+      <a href="index.html#sip">Gold &amp; Silver SIP</a>
+    </nav>
+  </div>
+  <a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home">
+    <img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds">
+  </a>
+  <div class="nav-end">
+    <span class="auth-nav-slot" id="auth-nav-slot"><a class="auth-nav-link" href="login.html">Login</a></span>
+  </div>
+</header>
+
+<main class="auth-page-main" id="main">
+  <section class="auth-shell auth-shell-single" aria-label="Session and logout">
+    <div class="auth-panel">
+      <div id="logout-active-view" hidden>
+        <div class="auth-panel-head">
+          <p class="eyebrow">Alankar Maison / Session</p>
+          <h2>Ready to <em>sign out?</em></h2>
+          <p>Review your active session details below and confirm sign out.</p>
+        </div>
+        <div class="auth-status" id="logout-status" role="alert" hidden></div>
+        <div class="session-card">
+          <div class="session-row"><span>Signed in as</span><strong id="logout-user-name">—</strong></div>
+          <div class="session-row"><span>Email</span><strong id="logout-user-email">—</strong></div>
+          <div class="session-row"><span>Status</span><strong>Active</strong></div>
+        </div>
+        <div class="auth-actions-stack">
+          <button type="button" class="button ivory" id="confirm-logout-btn">Sign out</button>
+          <a class="button outline" href="index.html">Return to boutique</a>
+        </div>
+      </div>
+
+      <div id="logout-complete-view" hidden>
+        <div class="auth-panel-head">
+          <p class="eyebrow">Alankar Maison / Session</p>
+          <h2 id="logout-complete-title">You have been <em>signed out.</em></h2>
+          <p id="logout-complete-copy">Your Alankar Jewellery session has ended securely.</p>
+        </div>
+        <div class="auth-actions-stack">
+          <a class="button ivory" href="login.html">Sign in</a>
+          <a class="button outline" href="index.html">Explore Alankar Jewellery</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

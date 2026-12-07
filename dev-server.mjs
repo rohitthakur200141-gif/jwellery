@@ -3,6 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ratesHandler from './api/rates.js';
+import productsHandler from './api/products.js';
+import healthHandler from './api/health.js';
+
+const API_ROUTES = {
+  '/api/rates': ratesHandler,
+  '/api/products': productsHandler,
+  '/api/health': healthHandler
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8000;
@@ -34,13 +42,20 @@ const MIME = {
 const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
 
-  if (urlPath === '/api/rates') {
+  const apiHandler = API_ROUTES[urlPath];
+  if (apiHandler) {
     res.status = code => { res.statusCode = code; return res; };
     res.json = obj => {
       if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.end(JSON.stringify(obj));
     };
-    await ratesHandler(req, res);
+    try {
+      await apiHandler(req, res);
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Internal server error' });
+      }
+    }
     return;
   }
 

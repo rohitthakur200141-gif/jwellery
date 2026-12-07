@@ -1,0 +1,375 @@
+/* Royal Plum (#2C104A) & Champagne Gold theme for Alankar Jewellery */
+:root {
+  color-scheme: dark;
+  --paper: #2C104A;
+  --ivory: #39185e;
+  --ink: #f7f2fb;
+  --muted: #d2c5e0;
+  --line: rgba(229, 197, 142, 0.24);
+  --gold: #e5c58e;
+  --burgundy: #4b2078;
+  --panel: #361658;
+  --floor: #1d0933;
+  --plum-surface: radial-gradient(ellipse at 20% 0%, rgba(126, 62, 194, 0.34), transparent 52%),
+    radial-gradient(ellipse at 85% 20%, rgba(229, 197, 142, 0.1), transparent 48%),
+    linear-gradient(168deg, #3a1761 0%, #2C104A 48%, #1c0833 100%);
+  --gloss-card: linear-gradient(155deg, rgba(94, 42, 150, 0.48) 0%, rgba(44, 16, 74, 0.82) 48%, rgba(24, 6, 46, 0.94) 100%);
+  --gloss-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 22px 52px rgba(8, 1, 18, 0.55);
+  --gold-gloss: linear-gradient(180deg, #f5e2bd 0%, #e2bd7c 52%, #c5994f 100%);
+}
+
+html, body, #main {
+  background: #2C104A;
+  color: var(--ink);
+}
+
+.header {
+  background: linear-gradient(180deg, rgba(58, 23, 97, 0.86), rgba(38, 13, 66, 0.78));
+  color: var(--ink);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 30px rgba(8, 1, 18, 0.35);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.header.scrolled, body.menu-open .header {
+  background: linear-gradient(180deg, rgba(48, 18, 82, 0.94), rgba(28, 8, 51, 0.92));
+  color: var(--ink);
+  border-bottom: 1px solid rgba(229, 197, 142, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px rgba(8, 1, 18, 0.5);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+.desktop-nav {
+  gap: 18px;
+  white-space: nowrap;
+}
+@media (max-width: 1280px) {
+  .desktop-nav { gap: 12px; font-size: 8.5px; }
+}
+.mobile-menu {
+  background: #2C104A;
+  color: var(--ink);
+}
+
+/* Section surfaces in #2C104A */
+.collections,
+.orbit-section,
+.signature,
+.spotlight,
+.heritage-edit,
+.care,
+.maison-copy,
+.campaigns,
+.campaign-view,
+.diamond-salon,
+.salon-selection,
+.sip-section {
+  background: var(--plum-surface);
+  color: var(--ink);
+}
+.orbit-section,
+.signature,
+.heritage-edit,
+.diamond-salon,
+.salon-selection,
+.sip-section {
+  border-color: var(--line);
+}
+.intro-strip,
+.inspiration,
+.finder-banner,
+footer {
+  background: #1d0933;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.intro-strip { border-block: 1px solid var(--line); }
+.inspiration, .finder-banner, footer { border-top: 1px solid var(--line); }
+
+.heritage-heading h2,
+.spotlight h2,
+.care-heading h2,
+.maison-copy h2,
+.edit-intro h2,
+.hall-header h2,
+.hall-current,
+.campaign-card figcaption,
+.salon-selection-heading h3,
+.salon-products > button > span,
+.product-info h3,
+.product-price,
+.category-tabs button.active {
+  color: var(--ink);
+}
+.heritage-heading .eyebrow,
+.spotlight-copy .eyebrow,
+.care-heading .eyebrow,
+.maison-copy > .eyebrow,
+.maison-sign,
+.edit-intro > .eyebrow,
+.inspiration .eyebrow,
+.finder-banner .eyebrow,
+.footer-main .eyebrow,
+.ornament,
+.intro-strip svg,
+.spotlight-circle,
+.size-help,
+.remove-item,
+summary span {
+  color: var(--gold);
+}
+.heritage-heading > p:last-child,
+.maison-copy p:not(.eyebrow),
+.spotlight-copy > p:not(.eyebrow),
+.care-heading > p:last-child,
+.finder-banner > div > p:not(.eyebrow),
+.category-tabs button,
+.product-description,
+.hall-header p,
+.campaign-count,
+.hall-navigation button,
+.salon-selection-heading .eyebrow,
+.salon-selection-heading > span,
+.salon-products > button > small,
+details p {
+  color: var(--muted);
+}
+.category-tabs button.active { border-color: var(--gold); }
+
+/* Cards & product tiles */
+.collection-tile,
+.collection-image,
+.orbit-jewel,
+.product-image,
+.detail-image,
+.salon-product-image,
+.edit-emerald,
+.edit-gold,
+.inspiration-grid button {
+  background: var(--gloss-card);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--gloss-sheen);
+  backdrop-filter: blur(14px) saturate(140%);
+  color: var(--ink);
+}
+.collection-tile:hover .collection-image { background: #431d6b; }
+.collection-image img,
+.product-image img,
+.detail-image img,
+.salon-product-image img,
+.spotlight-image img,
+.edit-emerald img,
+.edit-gold img,
+.bag-item img,
+.finder-result img {
+  mix-blend-mode: normal;
+}
+.collection-caption { padding-right: 44px; }
+.collection-caption h3 { color: var(--ink); }
+.collection-caption p { color: var(--muted); }
+.collection-number, .round-plus {
+  color: var(--gold);
+  border-color: var(--line);
+  background: rgba(29, 9, 51, 0.72);
+}
+
+/* Full-bleed arched Orbit cards */
+.orbit-jewel img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  mix-blend-mode: normal;
+}
+.orbit-jewel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 50%, rgba(29, 9, 51, 0.78) 82%, rgba(29, 9, 51, 0.94) 100%);
+}
+.orbit-jewel > span {
+  z-index: 1;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+.orbit-jewel small { color: var(--gold); }
+
+.orbit-controls > button { border-color: var(--line); color: var(--ink); }
+.orbit-controls > button:hover { background: var(--gold); color: #1d0933; }
+
+.hall-navigation button { border-color: var(--line); background: #240c3d; }
+.hall-marks i { background: #5a3482; }
+.hall-marks i.active { background: var(--gold); }
+
+.product-tag,
+.save-button,
+.floating-close,
+.detail-image > span {
+  background: rgba(29, 9, 51, 0.9);
+  color: var(--ink);
+}
+.save-button.saved svg { stroke: var(--gold); fill: var(--gold); }
+.quick-view,
+.button.dark,
+.size-options button.selected {
+  background: linear-gradient(180deg, #5a2791, #3b1763);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+}
+.button.ivory {
+  background: var(--gold-gloss);
+  color: #1d0933;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 10px 26px rgba(229, 197, 142, 0.25);
+}
+.button.ivory:hover {
+  background: linear-gradient(180deg, #faeccf 0%, #ebd097 55%, #d6ae65 100%);
+  color: #1d0933;
+}
+
+.salon-stage { border-top: 0; }
+.salon-selection-heading { border-color: var(--line); }
+
+/* Footer */
+.footer-brand p,
+.footer-main > div:not(.footer-brand) > button,
+.footer-main > div:not(.footer-brand) > a:not(.underline-button) {
+  color: var(--muted);
+}
+.footer-main > div > button:hover,
+.footer-main > div > a:hover { color: #ffffff; }
+.footer-bottom {
+  color: var(--muted);
+  border-color: var(--line);
+  padding-bottom: 72px;
+}
+
+/* Rate Board & SIP Calculator in #2C104A Glossy */
+.rate-board {
+  background: var(--gloss-card);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: var(--gloss-sheen);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.rate-board-head .eyebrow { color: var(--gold); }
+.rate-board-head small { color: var(--muted); }
+.rate-card {
+  background: linear-gradient(160deg, rgba(78, 33, 128, 0.55), rgba(33, 10, 58, 0.88));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: var(--ink);
+}
+.rate-card:hover { border-color: var(--gold); }
+.rate-card.active {
+  background: linear-gradient(160deg, rgba(229, 197, 142, 0.28), rgba(62, 24, 102, 0.85));
+  border-color: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(229, 197, 142, 0.18);
+}
+.rate-purity { color: var(--muted); }
+.rate-purity small { color: var(--gold); }
+.rate-value { color: var(--ink); }
+.rate-value span { color: var(--muted); }
+
+.sip-controls,
+.sip-summary {
+  background: var(--gloss-card);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: var(--gloss-sheen);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.sip-summary {
+  background: radial-gradient(circle at 85% 12%, rgba(255, 232, 186, 0.2), transparent 52%),
+    linear-gradient(160deg, rgba(88, 38, 142, 0.62), rgba(28, 8, 50, 0.94) 76%);
+}
+.sip-label { color: var(--muted); }
+.sip-metal-tabs button,
+.sip-tenure-tabs button,
+.sip-presets button {
+  background: linear-gradient(180deg, rgba(72, 30, 118, 0.72), rgba(38, 13, 66, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: var(--ink);
+}
+.sip-metal-tabs button small,
+.sip-tenure-tabs button small { color: var(--gold); }
+.sip-metal-tabs button.active,
+.sip-tenure-tabs button.active,
+.sip-presets button.active {
+  background: var(--gold-gloss);
+  border-color: #f5e2bd;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 8px 20px rgba(229, 197, 142, 0.25);
+  color: #1d0933;
+}
+.sip-metal-tabs button.active small,
+.sip-tenure-tabs button.active small { color: #1d0933; }
+.sip-input-wrap {
+  background: rgba(21, 6, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.sip-input-wrap span { color: var(--gold); }
+.sip-input-wrap input { color: var(--ink); }
+.sip-range { background: #4b2078; accent-color: var(--gold); }
+.sip-summary .eyebrow { color: var(--gold); }
+.sip-grams { color: var(--gold); text-shadow: 0 2px 16px rgba(229, 197, 142, 0.28); }
+.sip-grams-note,
+.sip-breakdown dt,
+.sip-disclaimer { color: var(--muted); }
+.sip-breakdown,
+.sip-breakdown > div { border-color: var(--line); }
+.sip-breakdown dd,
+.sip-total-row dt,
+.sip-total-row dd { color: var(--ink); }
+#sip-bonus { color: var(--gold); }
+.button.ivory.playstore-btn,
+.playstore-btn {
+  background: var(--gold-gloss);
+  color: #1d0933;
+  border-color: #f5e2bd;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 26px rgba(229, 197, 142, 0.28);
+}
+.button.ivory.playstore-btn:hover,
+.playstore-btn:hover {
+  background: linear-gradient(180deg, #faeccf 0%, #ebd097 55%, #d6ae65 100%);
+  border-color: #faeccf;
+  color: #1d0933;
+}
+
+/* Sticky Rate Card in #2C104A Glossy */
+.sticky-rate-card {
+  background: linear-gradient(155deg, rgba(78, 33, 128, 0.84), rgba(29, 9, 51, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 20px 46px rgba(8, 1, 18, 0.65);
+  backdrop-filter: blur(20px) saturate(165%);
+}
+.sticky-rate-badge { color: var(--gold); }
+.sticky-rate-actions button {
+  background: #351559;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.sticky-rate-actions button:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sticky-rate-body,
+.sticky-rate-col:last-child { border-color: var(--line); }
+.sticky-rate-col small,
+.sticky-rate-col strong span { color: var(--muted); }
+.sticky-rate-col strong { color: var(--ink); }
+.sticky-rate-link { color: var(--gold); }
+
+/* Dialogs & Curtain */
+dialog:not(.film-dialog) {
+  background: #240c3d;
+  color: var(--ink);
+}
+dialog::backdrop { background: rgba(17, 4, 31, 0.85); }
+.curtain-reveal > div {
+  background: repeating-linear-gradient(90deg, #1d0933 0%, #351559 8%, #2C104A 15%, #441c6e 23%, #1d0933 31%);
+}
+.curtain-reveal > span { color: var(--gold); }

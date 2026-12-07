@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" class="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#152235">
+<meta name="description" content="Sign in or create an account at Alankar Jewellery.">
+<title>Alankar Jewellery — Member Login</title>
+<link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="heritage.css?v=7">
+<link rel="stylesheet" href="midnight.css?v=7">
+<link rel="stylesheet" href="auth.css?v=1">
+<script src="auth.js?v=1" defer></script>
+</head>
+<body data-auth-page="login">
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter></defs></svg>
+<header class="header scrolled" id="header">
+  <div class="nav-start">
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="index.html#signature">Jewellery</a>
+      <a href="index.html#collections">Collections</a>
+      <a href="index.html#diamonds">The diamond salon</a>
+      <a href="index.html#sip">Gold &amp; Silver SIP</a>
+    </nav>
+  </div>
+  <a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home">
+    <img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds">
+  </a>
+  <div class="nav-end">
+    <span class="auth-nav-slot" id="auth-nav-slot"><a class="auth-nav-link" href="login.html">Login</a></span>
+  </div>
+</header>
+
+<main class="auth-page-main" id="main">
+  <section class="auth-shell" aria-labelledby="auth-form-title">
+    <aside class="auth-editorial">
+      <div class="auth-editorial-media" aria-hidden="true">
+        <img src="assets/heritage-hero.webp" alt="">
+      </div>
+      <div>
+        <p class="eyebrow">Alankar Maison / Private Access</p>
+        <h1>A story in<br><em>every jewel.</em></h1>
+        <p>Sign in to your Alankar Jewellery account or create a new membership stored securely in our maison directory.</p>
+      </div>
+      <ul class="auth-perks">
+        <li>Secure password-hashed member authentication</li>
+        <li>MongoDB-backed member directory via Flask</li>
+        <li>Seamless sign-in and sign-out across the boutique</li>
+      </ul>
+    </aside>
+
+    <div class="auth-panel">
+      <div id="login-view">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" role="tab" class="active" data-auth-tab="login" aria-selected="true">Sign In</button>
+          <button type="button" role="tab" data-auth-tab="register" aria-selected="false">Create Account</button>
+        </div>
+
+        <div class="auth-panel-head">
+          <p class="eyebrow">Member Access</p>
+          <h2 id="auth-form-title">Welcome <em>back.</em></h2>
+          <p id="auth-form-subtitle">Sign in with your email and password to continue.</p>
+        </div>
+
+        <div class="auth-status" id="auth-status" role="alert" hidden></div>
+
+        <form class="auth-form" id="login-form" novalidate>
+          <div class="auth-field">
+            <label for="login-email">Email address</label>
+            <div class="auth-input-wrap">
+              <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="login-password">Password</label>
+            <div class="auth-input-wrap">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button type="button" class="auth-toggle-pw" data-toggle-pw="login-password">Show</button>
+            </div>
+          </div>
+          <button type="submit" class="button ivory auth-submit">Sign in</button>
+        </form>
+
+        <form class="auth-form" id="register-form" hidden novalidate>
+          <div class="auth-field">
+            <label for="register-name">Full name</label>
+            <div class="auth-input-wrap">
+              <input id="register-name" name="name" type="text" autocomplete="name" placeholder="Ananya Sharma" required>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="register-email">Email address</label>
+            <div class="auth-input-wrap">
+              <input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="register-password">Password (min 6 characters)</label>
+            <div class="auth-input-wrap">
+              <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" required>
+              <button type="button" class="auth-toggle-pw" data-toggle-pw="register-password">Show</button>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label for="register-confirm">Confirm password</label>
+            <div class="auth-input-wrap">
+              <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repeat your password" required>
+              <button type="button" class="auth-toggle-pw" data-toggle-pw="register-confirm">Show</button>
+            </div>
+          </div>
+          <button type="submit" class="button ivory auth-submit">Create account</button>
+        </form>
+
+        <div class="auth-footer-links">
+          <a href="index.html">← Return to boutique</a>
+          <a href="logout.html">Session &amp; Logout →</a>
+        </div>
+      </div>
+
+      <div id="already-signed-in-view" hidden>
+        <div class="auth-panel-head">
+          <p class="eyebrow">Active Session</p>
+          <h2>You are <em>signed in.</em></h2>
+          <p>Your Alankar Jewellery member session is currently active.</p>
+        </div>
+        <div class="session-card">
+          <div class="session-row"><span>Member</span><strong id="signed-in-name">—</strong></div>
+          <div class="session-row"><span>Email</span><strong id="signed-in-email">—</strong></div>
+        </div>
+        <div class="auth-actions-stack">
+          <a class="button ivory" href="index.html">Explore boutique</a>
+          <a class="button outline" href="logout.html">Go to Logout page</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -14,6 +14,7 @@ const API_ROUTES = {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8000;
+const FLASK_URL = process.env.FLASK_URL || 'http://127.0.0.1:5000';
 
 // Load .env.local if present
 const envPath = path.join(__dirname, '.env.local');

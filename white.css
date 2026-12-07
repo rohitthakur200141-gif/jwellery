@@ -1,0 +1,331 @@
+/* White luxury theme for Alankar Jewellery */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ivory: #f7f5f0;
+  --ink: #1b1918;
+  --muted: #666059;
+  --line: #e5dfd5;
+  --gold: #a97c3e;
+  --burgundy: #231f1d;
+  --panel: #faf8f5;
+  --floor: #f4f1eb;
+}
+
+html, body, #main {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.header {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.header.scrolled, body.menu-open .header {
+  background: rgba(255, 255, 255, 0.98);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.desktop-nav {
+  gap: 18px;
+  white-space: nowrap;
+}
+@media (max-width: 1280px) {
+  .desktop-nav { gap: 12px; font-size: 8.5px; }
+}
+.mobile-menu {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+/* Section surfaces in crisp white & soft pearl */
+.collections,
+.orbit-section,
+.signature,
+.spotlight,
+.heritage-edit,
+.care,
+.maison-copy {
+  background: #ffffff;
+  color: var(--ink);
+}
+.orbit-section,
+.signature,
+.heritage-edit {
+  border-color: var(--line);
+}
+.intro-strip {
+  background: #f8f6f2;
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+}
+.intro-strip svg { color: var(--gold); }
+
+.heritage-heading h2,
+.spotlight h2,
+.care-heading h2,
+.maison-copy h2,
+.edit-intro h2 {
+  color: var(--ink);
+}
+.heritage-heading .eyebrow,
+.spotlight-copy .eyebrow,
+.care-heading .eyebrow,
+.maison-copy > .eyebrow,
+.edit-intro > .eyebrow,
+.ornament {
+  color: var(--gold);
+}
+.heritage-heading > p:last-child,
+.maison-copy p:not(.eyebrow),
+.spotlight-copy > p:not(.eyebrow),
+.care-heading > p:last-child {
+  color: var(--muted);
+}
+
+/* Cards & product tiles on white */
+.collection-tile,
+.collection-image,
+.orbit-jewel,
+.product-image,
+.detail-image,
+.salon-product-image,
+.edit-emerald,
+.edit-gold {
+  background: #f8f6f2;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.collection-tile:hover .collection-image { background: #f1ede5; }
+.orbit-jewel img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  mix-blend-mode: normal;
+}
+.orbit-jewel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 52%, rgba(18, 14, 12, 0.72) 82%, rgba(18, 14, 12, 0.9) 100%);
+}
+.orbit-jewel > span {
+  z-index: 1;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+.orbit-jewel small { color: #efe5d5; }
+.collection-caption { padding-right: 44px; }
+.collection-caption h3 { color: var(--ink); }
+.collection-caption p { color: var(--muted); }
+.collection-number, .round-plus { color: var(--ink); border-color: #cfc6b8; background: rgba(255, 255, 255, 0.85); }
+
+/* Mirror Hall Campaigns in White Theme */
+#campaigns,
+.campaigns,
+.campaign-view {
+  background: #ffffff;
+  color: var(--ink);
+}
+.hall-header h2,
+.hall-current,
+.campaign-card figcaption { color: var(--ink); }
+.hall-header p,
+.campaign-count,
+.hall-navigation button { color: var(--muted); }
+.hall-navigation button { border-color: var(--line); background: #faf8f5; }
+.hall-marks i { background: #d5ccbe; }
+.hall-marks i.active { background: var(--gold); }
+
+/* Diamond Salon in White Theme */
+.diamond-salon {
+  background: #ffffff;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.salon-stage { border-top: 0; }
+.salon-selection {
+  background: #faf8f5;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.salon-selection-heading { border-color: var(--line); }
+.salon-selection-heading .eyebrow,
+.salon-selection-heading > span,
+.salon-products > button > small { color: var(--muted); }
+.salon-selection-heading h3,
+.salon-products > button > span { color: var(--ink); }
+
+.category-tabs button { color: var(--muted); }
+.category-tabs button.active { color: var(--ink); border-color: var(--gold); }
+.product-tag { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
+.save-button { background: rgba(255, 255, 255, 0.85); color: var(--ink); }
+.quick-view { background: #1b1918; color: #ffffff; }
+
+.inspiration,
+.finder-banner {
+  background: #f8f6f2;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.inspiration .eyebrow,
+.finder-banner .eyebrow { color: var(--gold); }
+.finder-banner > div > p:not(.eyebrow) { color: var(--muted); }
+.finder-banner .button.ivory {
+  background: #1b1918;
+  color: #ffffff;
+}
+.finder-banner .button.ivory:hover {
+  background: var(--gold);
+  color: #ffffff;
+}
+
+/* Footer in clean off-white */
+footer {
+  background: #f6f4ef;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.footer-main .eyebrow { color: var(--gold); }
+.footer-brand p,
+.footer-main > div:not(.footer-brand) > button,
+.footer-main > div:not(.footer-brand) > a:not(.underline-button) {
+  color: var(--muted);
+}
+.footer-main > div > button:hover,
+.footer-main > div > a:hover { color: var(--ink); }
+.footer-bottom {
+  color: var(--muted);
+  border-color: var(--line);
+  padding-bottom: 72px;
+}
+
+/* Rate Board & SIP Calculator in White Theme */
+.sip-section {
+  background: #ffffff;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.rate-board {
+  background: #faf8f4;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 36px rgba(27, 25, 24, 0.06);
+}
+.rate-board-head .eyebrow { color: var(--gold); }
+.rate-board-head small { color: var(--muted); }
+.rate-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.rate-card:hover { border-color: var(--gold); }
+.rate-card.active {
+  background: #fdf8ee;
+  border-color: var(--gold);
+}
+.rate-purity { color: var(--muted); }
+.rate-purity small { color: var(--gold); }
+.rate-value { color: var(--ink); }
+.rate-value span { color: var(--muted); }
+
+.sip-controls,
+.sip-summary {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(27, 25, 24, 0.06);
+}
+.sip-summary {
+  background: linear-gradient(165deg, #fdfaf3, #f7f3ea 78%);
+}
+.sip-label { color: var(--muted); }
+.sip-metal-tabs button,
+.sip-tenure-tabs button,
+.sip-presets button {
+  background: #faf8f5;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.sip-metal-tabs button small,
+.sip-tenure-tabs button small { color: var(--gold); }
+.sip-metal-tabs button.active,
+.sip-tenure-tabs button.active,
+.sip-presets button.active {
+  background: #1b1918;
+  border-color: #1b1918;
+  color: #ffffff;
+}
+.sip-metal-tabs button.active small,
+.sip-tenure-tabs button.active small { color: #e8cfa4; }
+.sip-input-wrap {
+  background: #faf8f5;
+  border: 1px solid #d5ccbe;
+}
+.sip-input-wrap span { color: var(--gold); }
+.sip-input-wrap input { color: var(--ink); }
+.sip-range { background: #e5dfd5; accent-color: var(--gold); }
+.sip-summary .eyebrow { color: var(--gold); }
+.sip-grams { color: #8c6227; }
+.sip-grams-note,
+.sip-breakdown dt,
+.sip-disclaimer { color: var(--muted); }
+.sip-breakdown,
+.sip-breakdown > div { border-color: var(--line); }
+.sip-breakdown dd,
+.sip-total-row dt,
+.sip-total-row dd { color: var(--ink); }
+#sip-bonus { color: #8c6227; }
+.button.ivory.playstore-btn,
+.playstore-btn {
+  background: #1b1918;
+  color: #ffffff;
+  border-color: #1b1918;
+}
+.button.ivory.playstore-btn:hover,
+.playstore-btn:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #ffffff;
+}
+
+/* Sticky Rate Card in White Theme */
+.sticky-rate-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #d8cebe;
+  color: var(--ink);
+  box-shadow: 0 16px 38px rgba(27, 25, 24, 0.14);
+}
+.sticky-rate-badge { color: #8c6227; }
+.sticky-rate-actions button {
+  background: #f5f2ec;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.sticky-rate-actions button:hover {
+  border-color: var(--gold);
+  color: #8c6227;
+}
+.sticky-rate-body,
+.sticky-rate-col:last-child { border-color: var(--line); }
+.sticky-rate-col small,
+.sticky-rate-col strong span { color: var(--muted); }
+.sticky-rate-col strong { color: var(--ink); }
+.sticky-rate-link { color: #8c6227; }
+
+/* Dialogs */
+dialog:not(.film-dialog) {
+  background: #ffffff;
+  color: var(--ink);
+}
+.curtain-reveal > div {
+  background: repeating-linear-gradient(90deg, #faf8f4 0%, #f1ece3 8%, #ffffff 15%, #efe9de 23%, #faf8f4 31%);
+}
+.curtain-reveal > span { color: #8c6227; }

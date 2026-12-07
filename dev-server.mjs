@@ -3,6 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ratesHandler from './api/rates.js';
+import productsHandler from './api/products.js';
+import healthHandler from './api/health.js';
+
+const API_ROUTES = {
+  '/api/rates': ratesHandler,
+  '/api/products': productsHandler,
+  '/api/health': healthHandler
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8000;
@@ -35,40 +43,20 @@ const MIME = {
 const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
 
-  if (urlPath.startsWith('/api/auth/') || urlPath === '/api/health') {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const body = chunks.length ? Buffer.concat(chunks) : undefined;
-    try {
-      const upstream = await fetch(`${FLASK_URL}${req.url}`, {
-        method: req.method,
-        headers: {
-          ...(req.headers['content-type'] ? { 'content-type': req.headers['content-type'] } : {}),
-          ...(req.headers.cookie ? { cookie: req.headers.cookie } : {})
-        },
-        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body
-      });
-      const headers = {};
-      const contentType = upstream.headers.get('content-type');
-      if (contentType) headers['Content-Type'] = contentType;
-      const setCookies = upstream.headers.getSetCookie?.() || [];
-      if (setCookies.length) headers['Set-Cookie'] = setCookies;
-      res.writeHead(upstream.status, headers);
-      res.end(Buffer.from(await upstream.arrayBuffer()));
-    } catch {
-      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: 'Flask auth server is not running on ' + FLASK_URL }));
-    }
-    return;
-  }
-
-  if (urlPath === '/api/rates') {
+  const apiHandler = API_ROUTES[urlPath];
+  if (apiHandler) {
     res.status = code => { res.statusCode = code; return res; };
     res.json = obj => {
       if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.end(JSON.stringify(obj));
     };
-    await ratesHandler(req, res);
+    try {
+      await apiHandler(req, res);
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Internal server error' });
+      }
+    }
     return;
   }
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2C104A">
+  <meta name="description" content="View your Alankar Jewellery order history and track status.">
+  <title>Alankar Jewellery — My Orders</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="heritage.css?v=7">
+  <link rel="stylesheet" href="midnight.css?v=7">
+  <link rel="stylesheet" href="purple.css?v=8">
+  <link rel="stylesheet" href="auth.css?v=1">
+  <link rel="stylesheet" href="checkout.css?v=1">
+  <script src="auth.js?v=1" defer></script>
+  <script src="orders.js?v=1" defer></script>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter></defs></svg>
+<header class="header scrolled" id="header">
+  <div class="nav-start">
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="index.html#signature">Jewellery</a>
+      <a href="/collections.html">Collections</a>
+      <a href="index.html#diamonds">The diamond salon</a>
+      <a href="index.html#sip">Gold &amp; Silver SIP</a>
+    </nav>
+  </div>
+  <a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home">
+    <img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds">
+  </a>
+  <div class="nav-end">
+    <span class="auth-nav-slot" id="auth-nav-slot"><a class="auth-nav-link" href="login.html">Login</a></span>
+  </div>
+</header>
+
+<main class="checkout-main" id="main">
+  <section class="checkout-empty" style="width:min(920px,100%); text-align:left;">
+    <p class="eyebrow">Alankar Maison / Account</p>
+    <h1>My <em>Orders.</em></h1>
+    <p style="margin-bottom:24px;">Track your Alankar Jewellery orders and view delivery details.</p>
+
+    <div id="my-orders-loading" class="checkout-note">Loading your orders…</div>
+    <div id="my-orders-error" class="auth-status error" role="alert" hidden></div>
+
+    <div id="my-orders-empty" hidden style="padding:24px 0;">
+      <p>You haven't placed any orders yet.</p>
+      <a class="button ivory" href="index.html#signature">Explore jewellery</a>
+    </div>
+
+    <div id="my-orders-list" class="checkout-items" hidden></div>
+  </section>
+
+  <dialog id="my-order-modal" class="finder-dialog">
+    <div class="modal-heading">
+      <div>
+        <p class="eyebrow">Order Details</p>
+        <h2 id="my-order-modal-title">Order</h2>
+      </div>
+      <button type="button" class="icon" id="close-my-order-modal" aria-label="Close order details">✕</button>
+    </div>
+    <div id="my-order-modal-body"></div>
+  </dialog>
+</main>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2C104A">
+  <meta name="description" content="Explore curated Alankar Jewellery collections crafted in Royal Plum and Champagne Gold.">
+  <title>Collections — Alankar Jewellery</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="heritage.css?v=7">
+  <link rel="stylesheet" href="midnight.css?v=7">
+  <link rel="stylesheet" href="purple.css?v=8">
+  <link rel="stylesheet" href="auth.css?v=2">
+  <script src="app.js?v=13" defer></script>
+  <script src="auth.js?v=2" defer></script>
+  <script src="collections-page.js?v=1" defer></script>
+</head>
+<body data-collections-page="list">
+<div class="reading-progress" aria-hidden="true"></div>
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7ZM8 8V6a4 4 0 0 1 8 0v2"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20 4.5a5 5 0 0 0-7 0l-1 1-1-1a5 5 0 0 0-7 7L12 20l8-8.5a5 5 0 0 0 0-7Z"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol><symbol id="i-spark" viewBox="0 0 32 32"><path d="M16 2c0 9-5 14-14 14 9 0 14 5 14 14 0-9 5-14 14-14C21 16 16 11 16 2Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="header scrolled" id="header">
+  <div class="nav-start">
+    <button class="icon menu-button" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu"><svg><use href="#i-menu"/></svg></button>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="/index.html#signature">Jewellery</a>
+      <a class="active" href="/collections.html" aria-current="page">Collections</a>
+      <a href="/index.html#diamonds">The diamond salon</a>
+      <a href="/index.html#sip">Gold &amp; Silver SIP</a>
+      <a href="/cinema.html">The Cinema</a>
+      <a href="/page5.html">The Cinematics</a>
+    </nav>
+  </div>
+  <a href="/index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a>
+  <div class="nav-end">
+    <button class="text-button find-button" data-open="finder">Find your piece</button>
+    <button class="icon" data-open="search" aria-label="Search jewellery"><svg><use href="#i-search"/></svg></button>
+    <button class="icon favourites-button" data-open="favourites" aria-label="Open favourites"><svg><use href="#i-heart"/></svg><span class="badge" id="saved-count" hidden></span></button>
+    <button class="icon" data-open="bag" aria-label="Open shopping bag"><svg><use href="#i-bag"/></svg><span class="badge" id="bag-count" hidden></span></button>
+    <span class="auth-nav-slot" id="auth-nav-slot"><a class="auth-nav-link" href="login.html">Login</a></span>
+  </div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" hidden aria-label="Mobile navigation">
+  <a href="/index.html#signature">Jewellery <span>01</span></a>
+  <a href="/collections.html">Collections <span>02</span></a>
+  <a href="/index.html#diamonds">The diamond salon <span>03</span></a>
+  <a href="/index.html#maison">The maison <span>04</span></a>
+  <a href="/index.html#sip">Gold &amp; Silver SIP <span>05</span></a>
+  <a href="/cinema.html">The Cinema <span>06</span></a>
+  <button data-open="finder">Find your piece <span>07</span></button>
+  <button data-open="favourites">Your favourites <span>08</span></button>
+  <a href="/page5.html">The Cinematics <span>09</span></a>
+  <a id="mobile-auth-link" href="login.html">Member Login <span>10</span></a>
+  <p>Beautiful things.<br><em>Even more beautiful stories.</em></p>
+</nav>
+
+<main id="main" class="collections-page-main">
+  <header class="collections-editorial-hero">
+    <p class="eyebrow">Alankar Maison / Curated Collections</p>
+    <h1>Stories told in <em>Gold &amp; Light.</em></h1>
+    <p>Discover curated chapters crafted around iconic silhouettes, luminous gemstones, and enduring artistry.</p>
+  </header>
+
+  <div id="collections-loading" class="collections-state-card" role="status" aria-live="polite">
+    <p class="eyebrow">Curating Gallery</p>
+    <h2>Loading collections…</h2>
+    <p>Please wait while we prepare the Maison’s curated edits.</p>
+  </div>
+
+  <div id="collections-empty" class="collections-state-card" hidden>
+    <p class="eyebrow">The Maison Archive</p>
+    <h2>New curated collections are <em>arriving soon.</em></h2>
+    <p>Explore our signature rings, necklaces, earrings, and diamonds in the meantime.</p>
+    <div class="collections-state-actions">
+      <a class="button ivory" href="/index.html#collections">Explore Categories</a>
+      <button type="button" class="button outline" data-open="catalog">Browse All Jewellery</button>
+    </div>
+  </div>
+
+  <section id="collections-showcase-grid" class="collections-showcase-grid" aria-label="Active jewellery collections" hidden></section>
+</main>
+
+<footer>
+  <div class="footer-main">
+    <div class="footer-brand"><a class="brand-logo-link" href="/index.html#home" aria-label="Alankar Jewellery home"><img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds"></a><p>Beautiful things.<br>Even more beautiful stories.</p></div>
+    <div><p class="eyebrow">Explore</p><button data-category="rings">Rings</button><button data-category="necklaces">Necklaces</button><button data-category="earrings">Earrings</button><button data-category="bracelets">Bracelets</button><a href="/collections.html">Curated collections</a><button data-open="catalog">All jewellery</button></div>
+    <div><p class="eyebrow">Make it yours</p><a href="/index.html#sip">Gold &amp; Silver SIP</a><button data-open="finder">Find your signature</button><button data-open="favourites">Your favourites</button><button data-open="bag">Your selection</button><a href="/index.html#care">Jewellery care</a></div>
+    <div class="footer-note"><p class="eyebrow">A note from the maison</p><h3>Good taste.<br><em>No special occasion required.</em></h3><a class="underline-button" href="/index.html#signature">Find your forever piece</a></div>
+  </div>
+  <div class="footer-bottom"><p>© <span id="year">2026</span> Alankar Jewellery</p><p>Concept boutique · Illustrative products &amp; prices · INR</p><a href="#main">Back to top</a></div>
+</footer>
+
+<dialog id="catalog-dialog" class="catalog-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery / THE COLLECTION</p><h2 id="catalog-title">Find your <em>favourite.</em></h2></div><button class="icon" data-close aria-label="Close collection"><svg><use href="#i-close"/></svg></button></div><label class="search-box"><svg><use href="#i-search"/></svg><input id="catalog-search" type="search" placeholder="Search by name, gemstone or style…" aria-label="Search jewellery"></label><div class="catalog-controls"><div class="category-tabs" id="catalog-tabs"><button data-filter="all" class="active">All</button><button data-filter="rings">Rings</button><button data-filter="necklaces">Necklaces</button><button data-filter="earrings">Earrings</button><button data-filter="bracelets">Bracelets</button><button data-filter="diamonds">Diamonds</button></div><select id="sort-products" aria-label="Sort jewellery"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></div><div class="product-grid" id="catalog-grid"></div><div class="empty-state" id="catalog-empty" hidden><svg><use href="#i-heart"/></svg><h3>A little room for something special.</h3><p id="empty-copy">No pieces found. Try another search.</p><button class="button dark" id="reset-search">Explore all pieces</button></div></dialog>
+<dialog id="product-dialog" class="product-dialog"><button class="icon floating-close" data-close aria-label="Close product details"><svg><use href="#i-close"/></svg></button><div id="product-detail"></div></dialog>
+<dialog id="bag-dialog" class="bag-dialog"><div class="modal-heading"><div><p class="eyebrow">Alankar Jewellery</p><h2>Your <em>selection.</em></h2></div><button class="icon" data-close aria-label="Close shopping bag"><svg><use href="#i-close"/></svg></button></div><div id="bag-items"></div><div id="bag-summary"></div></dialog>
+<dialog id="finder-dialog" class="finder-dialog"><button class="icon floating-close" data-close aria-label="Close signature finder"><svg><use href="#i-close"/></svg></button><div id="finder-content"></div></dialog>
+<dialog id="film-dialog" class="film-dialog"><button class="icon floating-close" data-close aria-label="Close film"><svg><use href="#i-close"/></svg></button><video id="cinema-player" controls playsinline preload="none" aria-label="Alankar Jewellery film"></video><div class="cinema-caption"><span id="cinema-title">The diamond study</span><small>Alankar Jewellery — A study of light and form</small></div></dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

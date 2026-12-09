@@ -201,9 +201,106 @@
     }
   }
 
+  async function initAllProductsOnCollections() {
+    const gridEl = document.getElementById('all-products-grid');
+    const statusEl = document.getElementById('all-products-status');
+    const countEl = document.getElementById('all-products-count');
+    const sortEl = document.getElementById('all-products-sort');
+    if (!gridEl) return;
+
+    let allProducts = [];
+    let activeFilter = 'all';
+
+    function renderAllProducts() {
+      const store = window.AlankarStorefront;
+      if (!store) return;
+
+      const sortVal = sortEl?.value || 'featured';
+      let list = allProducts.filter(p => store.matchesCategory(p, activeFilter));
+      if (sortVal === 'price-low') list.sort((a, b) => a.price - b.price);
+      if (sortVal === 'price-high') list.sort((a, b) => b.price - a.price);
+
+      document.querySelectorAll('[data-all-filter]').forEach(btn => {
+        const isActive = btn.dataset.allFilter === activeFilter;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+
+      if (countEl) {
+        countEl.textContent = `${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`;
+      }
+
+      if (!list.length) {
+        gridEl.innerHTML = '';
+        if (statusEl) {
+          statusEl.innerHTML = '<p class="eyebrow">Catalogue</p><h3>No pieces in this category yet.</h3>';
+          statusEl.hidden = false;
+        }
+        return;
+      }
+
+      if (statusEl) statusEl.hidden = true;
+      gridEl.innerHTML = store.productCards(list);
+    }
+
+    try {
+      const res = await fetch('/api/products', { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) throw new Error('Unable to load products.');
+      const data = await res.json();
+      const rawProducts = Array.isArray(data.products) ? data.products : [];
+
+      const store = window.AlankarStorefront;
+      if (store && typeof store.mergeProducts === 'function') {
+        store.mergeProducts(rawProducts);
+      }
+
+      allProducts = rawProducts.map(raw => {
+        const regularPrice = Number(raw.price) || 0;
+        const rawDp = raw.discountPrice != null && raw.discountPrice !== '' ? Number(raw.discountPrice) : null;
+        const discountPrice = (rawDp != null && Number.isFinite(rawDp) && rawDp >= 0 && rawDp < regularPrice) ? rawDp : null;
+        return {
+          id: raw.id,
+          name: raw.name || raw.id,
+          category: raw.category || 'rings',
+          price: discountPrice != null ? discountPrice : regularPrice,
+          regularPrice,
+          discountPrice,
+          image: resolveImage(raw.image),
+          material: raw.material || raw.finish || '',
+          tag: raw.tag || 'Curated edit',
+          gem: raw.gem || '',
+          high: Boolean(raw.high),
+          description: raw.description || '',
+          finish: raw.finish || 'Yellow gold',
+          detail: raw.detail || raw.material || raw.name || '',
+          sizes: Array.isArray(raw.sizes) && raw.sizes.length ? raw.sizes : ['One size']
+        };
+      });
+
+      document.querySelectorAll('[data-all-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.allFilter || 'all';
+          renderAllProducts();
+        });
+      });
+      sortEl?.addEventListener('change', renderAllProducts);
+      document.addEventListener('alankar:storefront-updated', renderAllProducts);
+      renderAllProducts();
+    } catch {
+      if (countEl) countEl.textContent = 'Catalogue unavailable';
+      if (statusEl) {
+        statusEl.innerHTML = '<p class="eyebrow">Catalogue</p><h3>Unable to load jewellery pieces right now.</h3><p>Please refresh and try again.</p>';
+        statusEl.hidden = false;
+      }
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const mode = document.body.dataset.collectionsPage;
-    if (mode === 'list') initCollectionsListing();
+    if (mode === 'list') {
+      initCollectionsListing();
+      initAllProductsOnCollections();
+    }
     if (mode === 'detail') initCollectionDetail();
   });
 })();

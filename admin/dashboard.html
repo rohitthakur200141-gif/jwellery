@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/alankar-emblem.png">
   <link rel="stylesheet" href="/admin/css/admin.css">
   <script src="/admin/js/admin.js" defer></script>
+  <script src="/admin/js/dashboard.js" defer></script>
 </head>
 <body>
   <div id="admin-loading" class="admin-gate" role="status" aria-live="polite">
@@ -71,11 +72,10 @@
           <span>Collections</span>
         </a>
 
-        <button type="button" class="nav-item disabled" disabled aria-disabled="true" title="Coming soon">
+        <a class="nav-item" href="/admin/homepage.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/></svg>
-          <span>Homepage CMS</span>
-          <small class="soon-pill">Soon</small>
-        </button>
+          <span>Homepage Content</span>
+        </a>
 
         <button type="button" class="nav-item disabled" disabled aria-disabled="true" title="Coming soon">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>
@@ -83,11 +83,10 @@
           <small class="soon-pill">Soon</small>
         </button>
 
-        <button type="button" class="nav-item disabled" disabled aria-disabled="true" title="Coming soon">
+        <a class="nav-item" href="/admin/settings.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
           <span>Settings</span>
-          <small class="soon-pill">Soon</small>
-        </button>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
@@ -127,25 +126,30 @@
         <section class="kpi-grid" aria-label="Dashboard summary">
           <article class="kpi-card">
             <span class="kpi-label">Total Products</span>
-            <strong class="kpi-value">Not available yet</strong>
-            <p class="kpi-note">Product catalog API coming soon</p>
+            <strong class="kpi-value" id="kpi-products-value">—</strong>
+            <p class="kpi-note" id="kpi-products-note">Loading catalog…</p>
           </article>
           <article class="kpi-card">
             <span class="kpi-label">Total Orders</span>
-            <strong class="kpi-value">Not available yet</strong>
-            <p class="kpi-note">Orders API coming soon</p>
+            <strong class="kpi-value" id="kpi-orders-value">—</strong>
+            <p class="kpi-note" id="kpi-orders-note">Loading orders…</p>
           </article>
           <article class="kpi-card">
             <span class="kpi-label">Total Customers</span>
-            <strong class="kpi-value">Not available yet</strong>
-            <p class="kpi-note">Customers API coming soon</p>
+            <strong class="kpi-value" id="kpi-customers-value">—</strong>
+            <p class="kpi-note" id="kpi-customers-note">Loading customers…</p>
           </article>
           <article class="kpi-card">
             <span class="kpi-label">Total Revenue</span>
-            <strong class="kpi-value">Coming soon</strong>
-            <p class="kpi-note">Revenue analytics coming soon</p>
+            <strong class="kpi-value" id="kpi-revenue-value">—</strong>
+            <p class="kpi-note" id="kpi-revenue-note">Excludes cancelled orders</p>
           </article>
         </section>
+
+        <div id="dashboard-error" class="admin-banner error" role="alert" hidden>
+          <span id="dashboard-error-text">Unable to load dashboard analytics.</span>
+          <button type="button" class="btn btn-outline btn-sm" id="dashboard-retry-btn">Retry</button>
+        </div>
 
         <section class="content-grid" aria-label="Dashboard modules">
           <article class="panel-card panel-wide">
@@ -154,10 +158,10 @@
                 <span class="panel-eyebrow">Fulfilment</span>
                 <h2>Recent Orders</h2>
               </div>
-              <span class="status-tag">Pending Backend</span>
+              <a class="btn btn-outline btn-sm" href="/admin/orders.html">View All</a>
             </div>
-            <div class="empty-panel">
-              <p>Recent customer orders will appear here once the Orders Management backend is implemented.</p>
+            <div id="recent-orders-body" class="dashboard-panel-body">
+              <div class="empty-panel"><p>Loading recent orders…</p></div>
             </div>
           </article>
 
@@ -167,10 +171,10 @@
                 <span class="panel-eyebrow">Performance</span>
                 <h2>Sales Overview</h2>
               </div>
-              <span class="status-tag">Pending Backend</span>
+              <span class="status-tag" id="sales-overview-tag">Live</span>
             </div>
-            <div class="empty-panel">
-              <p>Live revenue and order trends will be displayed here when the Analytics &amp; Orders APIs are connected.</p>
+            <div id="sales-overview-body" class="dashboard-panel-body">
+              <div class="empty-panel"><p>Loading sales overview…</p></div>
             </div>
           </article>
 
@@ -180,10 +184,10 @@
                 <span class="panel-eyebrow">Catalog</span>
                 <h2>Popular Products</h2>
               </div>
-              <span class="status-tag">Pending Backend</span>
+              <a class="btn btn-outline btn-sm" href="/admin/products.html">Catalog</a>
             </div>
-            <div class="empty-panel">
-              <p>Top-performing jewellery pieces will appear here once the Products &amp; Orders APIs are connected.</p>
+            <div id="popular-products-body" class="dashboard-panel-body">
+              <div class="empty-panel"><p>Loading popular products…</p></div>
             </div>
           </article>
         </section>

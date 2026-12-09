@@ -14,9 +14,9 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:
-    from db import get_users_collection
+    from db import get_settings_collection, get_users_collection
 except ImportError:
-    from server.db import get_users_collection
+    from server.db import get_settings_collection, get_users_collection
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^[0-9+\-\s]{10,15}$")
@@ -164,6 +164,16 @@ def logout() -> tuple[Response, int] | Response:
     """Clear the active Flask session safely."""
     if request.method == "OPTIONS":
         return Response(status=204)
+
+    user_id = session.get("user_id")
+    if user_id:
+        try:
+            get_users_collection().update_one(
+                {"_id": ObjectId(user_id)},
+                {"$set": {"bag": [], "updatedAt": datetime.now(timezone.utc)}},
+            )
+        except (InvalidId, TypeError, PyMongoError, RuntimeError):
+            pass
 
     session.clear()
     return jsonify({"ok": True, "message": "Signed out successfully."}), 200
@@ -452,3 +462,139 @@ def delete_saved_address(address_id: str) -> tuple[Response, int]:
         return jsonify({"error": "Database connection unavailable."}), 503
 
     return jsonify({"ok": True, "message": "Address deleted.", "addresses": remaining}), 200
+
+
+def _get_max_qty_per_item() -> int:
+    try:
+        doc = get_settings_collection().find_one(
+            {"settingsKey": "main"},
+            {"_id": 0, "orders.maxQtyPerItem": 1},
+        )
+        if isinstance(doc, dict) and isinstance(doc.get("orders"), dict):
+            val = doc["orders"].get("maxQtyPerItem")
+            if isinstance(val, int) and not isinstance(val, bool) and 1 <= val <= 20:
+                return val
+    except (PyMongoError, RuntimeError):
+        pass
+    return 10
+
+
+@auth_bp.route("/api/profile/storefront-state", methods=["GET"])
+def get_storefront_state() -> tuple[Response, int]:
+    """Return the logged-in customer's persisted wishlist and shopping bag."""
+    doc, err_resp = _get_session_user()
+    if err_resp or doc is None:
+        return err_resp  # type: ignore[return-value]
+
+    max_qty = _get_max_qty_per_item()
+    raw_wishlist = doc.get("wishlist")
+    wishlist = [x for x in raw_wishlist if isinstance(x, str) and x] if isinstance(raw_wishlist, list) else []
+
+    raw_unseen = doc.get("unseenWishlist")
+    if isinstance(raw_unseen, list):
+        wishlist_set = set(wishlist)
+        unseen_wishlist = [x for x in raw_unseen if isinstance(x, str) and x in wishlist_set]
+    else:
+        unseen_wishlist = []
+
+    raw_bag = doc.get("bag")
+    bag = []
+    if isinstance(raw_bag, list):
+        for item in raw_bag:
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("id"), str)
+                and item.get("id")
+                and isinstance(item.get("qty"), int)
+                and not isinstance(item.get("qty"), bool)
+                and 1 <= item["qty"] <= max_qty
+            ):
+                bag.append({
+                    "id": item["id"],
+                    "size": item.get("size") if isinstance(item.get("size"), str) and item.get("size") else "One size",
+                    "qty": item["qty"],
+                })
+
+    return jsonify({"wishlist": wishlist, "unseenWishlist": unseen_wishlist, "bag": bag}), 200
+
+
+@auth_bp.route("/api/profile/storefront-state", methods=["PUT"])
+def update_storefront_state() -> tuple[Response, int]:
+    """Persist the logged-in customer's wishlist and shopping bag in MongoDB."""
+    doc, err_resp = _get_session_user()
+    if err_resp or doc is None:
+        return err_resp  # type: ignore[return-value]
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid or malformed JSON payload."}), 400
+
+    updates: dict[str, Any] = {"updatedAt": datetime.now(timezone.utc)}
+
+    if "wishlist" in data:
+        raw_w = data.get("wishlist")
+        if not isinstance(raw_w, list):
+            return jsonify({"error": "Wishlist must be an array."}), 400
+        seen: set[str] = set()
+        cleaned_w: list[str] = []
+        for pid in raw_w:
+            if isinstance(pid, str) and pid.strip() and pid not in seen:
+                seen.add(pid)
+                cleaned_w.append(pid)
+            if len(cleaned_w) >= 100:
+                break
+        updates["wishlist"] = cleaned_w
+
+    if "unseenWishlist" in data:
+        raw_u = data.get("unseenWishlist")
+        if not isinstance(raw_u, list):
+            return jsonify({"error": "unseenWishlist must be an array."}), 400
+        seen_u: set[str] = set()
+        cleaned_u: list[str] = []
+        for pid in raw_u:
+            if isinstance(pid, str) and pid.strip() and pid not in seen_u:
+                seen_u.add(pid)
+                cleaned_u.append(pid)
+            if len(cleaned_u) >= 100:
+                break
+        updates["unseenWishlist"] = cleaned_u
+
+    if "bag" in data:
+        max_qty = _get_max_qty_per_item()
+        raw_b = data.get("bag")
+        if not isinstance(raw_b, list):
+            return jsonify({"error": "Bag must be an array."}), 400
+        cleaned_b: list[dict[str, Any]] = []
+        for item in raw_b:
+            if not isinstance(item, dict):
+                return jsonify({"error": "Invalid bag item format."}), 400
+            pid = item.get("id")
+            qty = item.get("qty")
+            size = item.get("size") or "One size"
+            if (
+                not isinstance(pid, str)
+                or not pid.strip()
+                or not isinstance(size, str)
+                or not isinstance(qty, int)
+                or isinstance(qty, bool)
+                or qty < 1
+                or qty > max_qty
+            ):
+                return jsonify({"error": f"Item quantity must be between 1 and {max_qty}."}), 400
+            cleaned_b.append({"id": pid.strip(), "size": size.strip() or "One size", "qty": qty})
+            if len(cleaned_b) >= 50:
+                break
+        updates["bag"] = cleaned_b
+
+    try:
+        get_users_collection().update_one({"_id": doc["_id"]}, {"$set": updates})
+        updated = get_users_collection().find_one({"_id": doc["_id"]}) or doc
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+    return jsonify({
+        "ok": True,
+        "wishlist": updated.get("wishlist", []),
+        "unseenWishlist": updated.get("unseenWishlist", []),
+        "bag": updated.get("bag", []),
+    }), 200

@@ -764,3 +764,89 @@ dialog::backdrop { background: rgba(17, 4, 31, 0.85); }
     max-height: 240px;
   }
 }
+
+.price-original {
+  margin-left: 6px;
+  font-size: 0.85em;
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.storefront-status {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+
+.storefront-status.error {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  color: var(--ink);
+}
+
+.collections-all-products {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid rgba(229, 197, 142, 0.18);
+}
+
+.collections-all-products .heritage-heading {
+  margin-bottom: 28px;
+}
+
+.hero-cms-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-cms-dots button {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 197, 142, 0.7);
+  background: transparent;
+  padding: 0;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.hero-cms-dots button.active {
+  background: var(--gold);
+  transform: scale(1.15);
+}
+
+.hero.cms-image-mode #hero-film,
+.hero.cms-image-mode .film-toggle {
+  display: none !important;
+}
+
+.hero.cms-image-mode .hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.store-announcement {
+  position: relative;
+  z-index: 45;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: var(--gold);
+  background: linear-gradient(90deg, #250b40, #3a1761, #250b40);
+  border-bottom: 1px solid rgba(229, 197, 142, 0.28);
+}
+
+@media (max-width: 640px) {
+  .store-announcement {
+    font-size: 11px;
+    padding: 8px 12px;
+    letter-spacing: 0.05em;
+  }
+}

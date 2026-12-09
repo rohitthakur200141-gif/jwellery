@@ -16,17 +16,21 @@ from flask import Flask, Response, abort, jsonify, redirect, request, send_from_
 from pymongo.errors import PyMongoError
 
 try:
-    from db import get_users_collection, ping_db
+    from db import get_settings_collection, get_users_collection, ping_db
     from routes.admin import admin_bp
     from routes.auth import auth_bp
     from routes.collections import collections_bp
+    from routes.homepage_content import homepage_content_bp
     from routes.orders import orders_bp
+    from routes.products import products_bp
 except ImportError:
-    from server.db import get_users_collection, ping_db
+    from server.db import get_settings_collection, get_users_collection, ping_db
     from server.routes.admin import admin_bp
     from server.routes.auth import auth_bp
     from server.routes.collections import collections_bp
+    from server.routes.homepage_content import homepage_content_bp
     from server.routes.orders import orders_bp
+    from server.routes.products import products_bp
 
 SERVER_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = SERVER_DIR.parent
@@ -39,6 +43,8 @@ PORT = int(os.environ.get("PORT", "5000"))
 
 UPLOAD_DIR = SERVER_DIR / "uploads" / "jewellery"
 UPLOAD_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(webp|png|jpg|jpeg)$")
+VIDEO_UPLOAD_DIR = SERVER_DIR / "uploads" / "videos"
+VIDEO_UPLOAD_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(mp4|webm)$")
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TROY_OUNCE_GRAMS = 31.1034768
@@ -61,7 +67,9 @@ app.config.update(
 app.register_blueprint(auth_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(collections_bp)
+app.register_blueprint(homepage_content_bp)
 app.register_blueprint(orders_bp)
+app.register_blueprint(products_bp)
 
 
 def serialize_user(doc: dict[str, Any]) -> dict[str, str]:
@@ -102,6 +110,52 @@ def health() -> tuple[Response, int]:
             "db": "disconnected",
             "error": "Database connection unavailable.",
         }), 503
+
+
+@app.route("/api/settings/public", methods=["GET"])
+def public_settings() -> tuple[Response, int]:
+    """Expose only safe public storefront flags without leaking private settings."""
+    try:
+        doc = get_settings_collection().find_one(
+            {"settingsKey": "main"},
+            {
+                "_id": 0,
+                "storefront.showLiveRates": 1,
+                "storefront.announcementEnabled": 1,
+                "storefront.announcementText": 1,
+                "orders.maxQtyPerItem": 1,
+            },
+        )
+        show_live_rates = True
+        announcement_enabled = False
+        announcement_text = ""
+        max_qty_per_item = 10
+        if isinstance(doc, dict):
+            sf = doc.get("storefront")
+            if isinstance(sf, dict):
+                if isinstance(sf.get("showLiveRates"), bool):
+                    show_live_rates = sf["showLiveRates"]
+                if isinstance(sf.get("announcementEnabled"), bool):
+                    announcement_enabled = sf["announcementEnabled"]
+                if isinstance(sf.get("announcementText"), str):
+                    announcement_text = sf["announcementText"].strip()
+            od = doc.get("orders")
+            if isinstance(od, dict):
+                raw_max = od.get("maxQtyPerItem")
+                if isinstance(raw_max, int) and not isinstance(raw_max, bool) and 1 <= raw_max <= 20:
+                    max_qty_per_item = raw_max
+        return jsonify({
+            "storefront": {
+                "showLiveRates": show_live_rates,
+                "announcementEnabled": announcement_enabled,
+                "announcementText": announcement_text,
+            },
+            "orders": {
+                "maxQtyPerItem": max_qty_per_item,
+            },
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
 
 
 @app.route("/api/rates", methods=["GET"])
@@ -151,6 +205,17 @@ def serve_uploaded_jewellery_image(filename: str) -> Response:
     if not str(target).startswith(str(UPLOAD_DIR.resolve())) or not target.is_file():
         abort(404)
     return send_from_directory(UPLOAD_DIR, filename)
+
+
+@app.route("/uploads/videos/<filename>", methods=["GET"])
+def serve_uploaded_video(filename: str) -> Response:
+    """Serve validated uploaded hero videos without exposing server/ files."""
+    if not VIDEO_UPLOAD_FILENAME_RE.fullmatch(filename):
+        abort(404)
+    target = (VIDEO_UPLOAD_DIR / filename).resolve()
+    if not str(target).startswith(str(VIDEO_UPLOAD_DIR.resolve())) or not target.is_file():
+        abort(404)
+    return send_from_directory(VIDEO_UPLOAD_DIR, filename)
 
 
 @app.route("/admin", methods=["GET"])

@@ -2,6 +2,7 @@
 
 (() => {
   const BAG_KEY = 'AURIELLE-bag';
+  /* Legacy hardcoded checkout metadata kept for reference after MongoDB migration:
   const CATALOG_META = {
     solene: { name: 'Solène', price: 48500, image: 'assets/ring.webp' },
     verdant: { name: 'Verdant', price: 62500, image: 'assets/necklace.webp' },
@@ -10,14 +11,25 @@
     celeste: { name: 'Céleste', price: 425000, image: 'assets/diamond-necklace.webp' },
     infinite: { name: 'Infinite', price: 185000, image: 'assets/diamond-bracelet.webp' }
   };
+  */
+  const PRODUCT_ID_ALIASES = {
+    eternelle: 'ÉÉternelle',
+    ternelle: 'ÉÉternelle'
+  };
 
   let bag = [];
+  let currentUserId = null;
+  let maxQtyPerItem = 10;
+  let catalogMap = new Map();
+  let productsLoading = true;
+  let productsError = '';
   let isSubmitting = false;
   let requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
-  function loadBag() {
+  function loadBagFromStorage(userId) {
+    if (!userId) return [];
     try {
-      const raw = JSON.parse(localStorage.getItem(BAG_KEY) || '[]');
+      const raw = JSON.parse(localStorage.getItem(`${BAG_KEY}:${userId}`) || '[]');
       if (!Array.isArray(raw)) return [];
       return raw.filter(x => x && typeof x.id === 'string' && Number.isInteger(x.qty) && x.qty > 0);
     } catch {
@@ -35,28 +47,117 @@
     return div.innerHTML;
   }
 
+  function resolveProductMeta(id) {
+    if (!id || typeof id !== 'string') return null;
+    if (catalogMap.has(id)) return catalogMap.get(id);
+    const alias = PRODUCT_ID_ALIASES[id.toLowerCase()];
+    return alias ? (catalogMap.get(alias) || null) : null;
+  }
+
   function renderSummary() {
     const itemsEl = document.getElementById('checkout-items');
     const totalEl = document.getElementById('checkout-total');
+    const submitBtn = document.getElementById('place-order-btn');
+
+    if (productsLoading) {
+      itemsEl.innerHTML = '<p class="checkout-status">Loading order summary…</p>';
+      totalEl.textContent = '—';
+      if (submitBtn) submitBtn.disabled = true;
+      return;
+    }
+
+    if (productsError) {
+      itemsEl.innerHTML = `<p class="checkout-status">${escapeHtml(productsError)}</p>`;
+      totalEl.textContent = '—';
+      if (submitBtn) submitBtn.disabled = true;
+      showError(productsError);
+      return;
+    }
+
     let total = 0;
+    let hasUnavailable = false;
+    let exceedsMaxQty = false;
 
     itemsEl.innerHTML = bag.map(item => {
-      const meta = CATALOG_META[item.id] || { name: item.id, price: 0, image: 'assets/alankar-emblem.png' };
+      const meta = resolveProductMeta(item.id);
+      if (!meta) {
+        hasUnavailable = true;
+        return `
+          <div class="checkout-item checkout-item-unavailable">
+            <img src="assets/alankar-emblem.png" alt="${escapeHtml(item.id)}">
+            <div>
+              <strong>${escapeHtml(item.id)}</strong>
+              <small>Size: ${escapeHtml(item.size || 'One size')} · Qty: ${item.qty} · No longer available</small>
+            </div>
+            <strong>—</strong>
+          </div>
+        `;
+      }
+
       const lineTotal = meta.price * item.qty;
       total += lineTotal;
+      const qtyWarn = item.qty > maxQtyPerItem ? ` · Exceeds max (${maxQtyPerItem})` : '';
+      if (item.qty > maxQtyPerItem) exceedsMaxQty = true;
+      const stockNote = !meta.inStock ? ' · Out of stock' : '';
+      if (!meta.inStock) hasUnavailable = true;
       return `
         <div class="checkout-item">
-          <img src="${escapeHtml(meta.image)}" alt="${escapeHtml(meta.name)}">
+          <img src="${escapeHtml(meta.image)}" alt="${escapeHtml(meta.name)}" onerror="this.src='assets/alankar-emblem.png'">
           <div>
             <strong>${escapeHtml(meta.name)}</strong>
-            <small>Size: ${escapeHtml(item.size || 'One size')} · Qty: ${item.qty}</small>
+            <small>Size: ${escapeHtml(item.size || 'One size')} · Qty: ${item.qty}${escapeHtml(stockNote)}${escapeHtml(qtyWarn)}</small>
           </div>
-          <strong>${meta.price ? formatMoney(lineTotal) : '—'}</strong>
+          <strong>${formatMoney(lineTotal)}</strong>
         </div>
       `;
     }).join('');
 
     totalEl.textContent = formatMoney(total);
+    if (submitBtn) submitBtn.disabled = isSubmitting;
+    if (exceedsMaxQty) {
+      showError(`Maximum ${maxQtyPerItem} units per item allowed per order.`);
+    } else if (hasUnavailable) {
+      showError('One or more items in your selection are currently unavailable or out of stock.');
+    }
+  }
+
+  async function loadCatalogProducts() {
+    productsLoading = true;
+    productsError = '';
+    renderSummary();
+    try {
+      const res = await fetch('/api/products', { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) throw new Error('Failed to load products');
+      const data = await res.json();
+      if (!data || !Array.isArray(data.products)) throw new Error('Invalid products response');
+
+      const nextMap = new Map();
+      for (const raw of data.products) {
+        if (!raw || typeof raw.id !== 'string' || !raw.id) continue;
+        const regularPrice = Number(raw.price) || 0;
+        const rawDp = raw.discountPrice != null && raw.discountPrice !== '' ? Number(raw.discountPrice) : null;
+        const discountPrice = (rawDp != null && Number.isFinite(rawDp) && rawDp >= 0 && rawDp < regularPrice) ? rawDp : null;
+        const effectivePrice = discountPrice != null ? discountPrice : regularPrice;
+        nextMap.set(raw.id, {
+          id: raw.id,
+          name: raw.name || raw.id,
+          price: effectivePrice,
+          regularPrice,
+          discountPrice,
+          image: raw.image || 'assets/alankar-emblem.png',
+          inStock: raw.inStock !== undefined ? Boolean(raw.inStock) : Number(raw.stockQuantity ?? 0) > 0,
+          stockQuantity: Number(raw.stockQuantity ?? 0)
+        });
+      }
+      catalogMap = nextMap;
+      productsLoading = false;
+      productsError = '';
+      renderSummary();
+    } catch {
+      productsLoading = false;
+      productsError = 'Unable to load current product details. Please refresh and try again.';
+      renderSummary();
+    }
   }
 
   function showError(msg) {
@@ -120,11 +221,45 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    bag = loadBag();
+  document.addEventListener('DOMContentLoaded', async () => {
     const emptyEl = document.getElementById('checkout-empty');
     const shellEl = document.getElementById('checkout-shell');
     const confEl = document.getElementById('checkout-confirmation');
+
+    try {
+      const meRes = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+      const meData = meRes.ok ? await meRes.json().catch(() => null) : null;
+      if (!meData?.authenticated || !meData.user?.id) {
+        window.location.href = `/login.html?next=${encodeURIComponent('/checkout.html')}`;
+        return;
+      }
+      currentUserId = String(meData.user.id);
+    } catch {
+      window.location.href = `/login.html?next=${encodeURIComponent('/checkout.html')}`;
+      return;
+    }
+
+    try {
+      const setRes = await fetch('/api/settings/public', { credentials: 'same-origin', cache: 'no-store' });
+      if (setRes.ok) {
+        const setData = await setRes.json().catch(() => null);
+        const rawMax = setData?.orders?.maxQtyPerItem;
+        if (Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20) {
+          maxQtyPerItem = rawMax;
+        }
+      }
+    } catch {}
+
+    bag = loadBagFromStorage(currentUserId);
+    try {
+      const stateRes = await fetch('/api/profile/storefront-state', { credentials: 'same-origin', cache: 'no-store' });
+      if (stateRes.ok) {
+        const stateData = await stateRes.json().catch(() => null);
+        if (Array.isArray(stateData?.bag)) {
+          bag = stateData.bag.filter(x => x && typeof x.id === 'string' && Number.isInteger(x.qty) && x.qty > 0);
+        }
+      }
+    } catch {}
 
     if (!bag.length) {
       emptyEl.hidden = false;
@@ -132,7 +267,7 @@
     }
 
     shellEl.hidden = false;
-    renderSummary();
+    loadCatalogProducts();
     loadLoggedInAddresses();
 
     const form = document.getElementById('checkout-form');
@@ -142,6 +277,12 @@
       e.preventDefault();
       if (isSubmitting) return;
       clearError();
+
+      const overLimit = bag.find(x => x.qty > maxQtyPerItem);
+      if (overLimit) {
+        showError(`Maximum ${maxQtyPerItem} units per item allowed per order.`);
+        return;
+      }
 
       const payload = {
         requestId,
@@ -176,7 +317,16 @@
           return;
         }
 
-        localStorage.removeItem(BAG_KEY);
+        try {
+          if (currentUserId) localStorage.removeItem(`${BAG_KEY}:${currentUserId}`);
+          localStorage.removeItem(BAG_KEY);
+        } catch {}
+        fetch('/api/profile/storefront-state', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bag: [] })
+        }).catch(() => {});
         shellEl.hidden = true;
         confEl.hidden = false;
         document.getElementById('conf-order-id').textContent = data.order?.orderId || '—';

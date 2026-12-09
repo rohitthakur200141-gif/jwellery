@@ -15,9 +15,9 @@ from pymongo import DESCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 try:
-    from db import get_orders_collection, get_products_collection, get_users_collection
+    from db import get_orders_collection, get_products_collection, get_settings_collection, get_users_collection
 except ImportError:
-    from server.db import get_orders_collection, get_products_collection, get_users_collection
+    from server.db import get_orders_collection, get_products_collection, get_settings_collection, get_users_collection
 
 logger = logging.getLogger(__name__)
 orders_bp = Blueprint("orders", __name__)
@@ -79,6 +79,21 @@ def _rollback_reserved_stock(products_col: Any, reserved: list[tuple[str, int]])
                 logger.error("Stock rollback failed: product %s not found while restoring qty=%s", pid, qty)
         except PyMongoError:
             logger.exception("Stock rollback failed for product %s (qty=%s) - manual reconciliation required", pid, qty)
+
+
+def _get_max_qty_per_item() -> int:
+    try:
+        doc = get_settings_collection().find_one(
+            {"settingsKey": "main"},
+            {"_id": 0, "orders.maxQtyPerItem": 1},
+        )
+        if isinstance(doc, dict) and isinstance(doc.get("orders"), dict):
+            val = doc["orders"].get("maxQtyPerItem")
+            if isinstance(val, int) and not isinstance(val, bool) and 1 <= val <= 20:
+                return val
+    except (PyMongoError, RuntimeError):
+        pass
+    return 10
 
 
 @orders_bp.route("/api/orders", methods=["POST"])
@@ -147,6 +162,7 @@ def place_order() -> tuple[Response, int]:
         resolved_items: list[dict[str, Any]] = []
         qty_by_product: dict[str, int] = {}
         total_amount = 0
+        max_qty = _get_max_qty_per_item()
 
         for entry in raw_items:
             if not isinstance(entry, dict):
@@ -156,8 +172,8 @@ def place_order() -> tuple[Response, int]:
             size = entry.get("size", "One size")
             if not isinstance(raw_pid, str) or not raw_pid.strip():
                 return jsonify({"error": "Each cart item must include a product id."}), 400
-            if not isinstance(qty, int) or isinstance(qty, bool) or qty < 1 or qty > 10:
-                return jsonify({"error": "Item quantity must be an integer between 1 and 10."}), 400
+            if not isinstance(qty, int) or isinstance(qty, bool) or qty < 1 or qty > max_qty:
+                return jsonify({"error": f"Item quantity must be an integer between 1 and {max_qty}."}), 400
             if not isinstance(size, str) or not size.strip():
                 size = "One size"
 
@@ -167,6 +183,8 @@ def place_order() -> tuple[Response, int]:
 
             pid = prod["id"]
             qty_by_product[pid] = qty_by_product.get(pid, 0) + qty
+            if qty_by_product[pid] > max_qty:
+                return jsonify({"error": f"Maximum {max_qty} units per product allowed per order."}), 400
 
             dp = prod.get("discountPrice")
             unit_price = dp if dp is not None else prod.get("price", 0)

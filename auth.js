@@ -167,6 +167,9 @@
     const user = await fetchCurrentUser();
     const isAdmin = user ? await checkAdminAccess() : false;
     renderNavAuth(user, isAdmin);
+    try {
+      document.dispatchEvent(new CustomEvent('alankar:auth', { detail: { user, isAdmin } }));
+    } catch {}
     return { user, isAdmin };
   }
 
@@ -315,6 +318,10 @@
     const signedOutView = document.getElementById('logout-complete-view');
     const statusEl = document.getElementById('logout-status');
     const logoutBtn = document.getElementById('confirm-logout-btn');
+    const cartPrompt = document.getElementById('logout-cart-prompt');
+    const bagCountEl = document.getElementById('logout-bag-count');
+    const moveWishlistBtn = document.getElementById('logout-move-wishlist-btn');
+    const clearCartBtn = document.getElementById('logout-clear-cart-btn');
 
     if (!activeView || !signedOutView) return;
 
@@ -342,14 +349,78 @@
     activeView.hidden = false;
     signedOutView.hidden = true;
 
-    async function performLogout() {
+    let userState = { wishlist: [], unseenWishlist: [], bag: [] };
+
+    async function loadUserCartForLogout() {
+      try {
+        const res = await fetch('/api/profile/storefront-state', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        userState = {
+          wishlist: Array.isArray(data.wishlist) ? data.wishlist : [],
+          unseenWishlist: Array.isArray(data.unseenWishlist) ? data.unseenWishlist : [],
+          bag: Array.isArray(data.bag) ? data.bag : []
+        };
+        const totalQty = userState.bag.reduce((sum, x) => sum + (Number(x.qty) || 1), 0);
+        if (totalQty > 0 && cartPrompt && bagCountEl) {
+          bagCountEl.textContent = String(totalQty);
+          cartPrompt.hidden = false;
+          if (logoutBtn) logoutBtn.hidden = true;
+        }
+      } catch {}
+    }
+
+    loadUserCartForLogout();
+
+    async function clearCartStorage(moveToWishlist) {
+      try {
+        localStorage.removeItem(`AURIELLE-bag:${currentUser.id}`);
+        localStorage.removeItem('AURIELLE-bag');
+      } catch {}
+
+      const payload = { bag: [] };
+      if (moveToWishlist && userState.bag.length) {
+        const wSet = new Set(userState.wishlist);
+        const uSet = new Set(userState.unseenWishlist);
+        for (const item of userState.bag) {
+          if (item && item.id && !wSet.has(item.id)) {
+            wSet.add(item.id);
+            uSet.add(item.id);
+          }
+        }
+        payload.wishlist = [...wSet];
+        payload.unseenWishlist = [...uSet];
+        try {
+          localStorage.setItem(`AURIELLE-favourites:${currentUser.id}`, JSON.stringify(payload.wishlist));
+          localStorage.setItem(`AURIELLE-unseen-wishlist:${currentUser.id}`, JSON.stringify(payload.unseenWishlist));
+        } catch {}
+      }
+
+      try {
+        await fetch('/api/profile/storefront-state', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch {}
+    }
+
+    async function performLogout({ moveToWishlist = false } = {}) {
       clearStatus(statusEl);
       renderNavAuth(null, false);
       if (logoutBtn) {
         logoutBtn.disabled = true;
         logoutBtn.textContent = 'Signing out…';
       }
+      if (moveWishlistBtn) moveWishlistBtn.disabled = true;
+      if (clearCartBtn) clearCartBtn.disabled = true;
       try {
+        await clearCartStorage(moveToWishlist);
         await apiJson('/logout', { method: 'POST' });
         renderNavAuth(null, false);
         showSignedOut(
@@ -362,10 +433,14 @@
           logoutBtn.disabled = false;
           logoutBtn.textContent = 'Sign out';
         }
+        if (moveWishlistBtn) moveWishlistBtn.disabled = false;
+        if (clearCartBtn) clearCartBtn.disabled = false;
       }
     }
 
-    logoutBtn?.addEventListener('click', performLogout);
+    logoutBtn?.addEventListener('click', () => performLogout({ moveToWishlist: false }));
+    clearCartBtn?.addEventListener('click', () => performLogout({ moveToWishlist: false }));
+    moveWishlistBtn?.addEventListener('click', () => performLogout({ moveToWishlist: true }));
   }
 
   document.addEventListener('DOMContentLoaded', async () => {

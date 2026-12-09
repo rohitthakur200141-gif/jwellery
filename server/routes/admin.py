@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import secrets
 import string
@@ -12,7 +13,7 @@ from typing import Any
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, g, jsonify, request
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
@@ -20,17 +21,35 @@ try:
     from auth_utils import admin_required
     from db import (
         get_collections_collection,
+        get_db,
+        get_homepage_content_collection,
         get_orders_collection,
         get_products_collection,
+        get_settings_collection,
         get_users_collection,
+    )
+    from routes.homepage_content import (
+        VALID_HOMEPAGE_SECTION_KEYS,
+        get_merged_homepage_content,
+        merge_homepage_section,
+        validate_homepage_section_update,
     )
 except ImportError:
     from server.auth_utils import admin_required
     from server.db import (
         get_collections_collection,
+        get_db,
+        get_homepage_content_collection,
         get_orders_collection,
         get_products_collection,
+        get_settings_collection,
         get_users_collection,
+    )
+    from server.routes.homepage_content import (
+        VALID_HOMEPAGE_SECTION_KEYS,
+        get_merged_homepage_content,
+        merge_homepage_section,
+        validate_homepage_section_update,
     )
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -66,8 +85,11 @@ PUT_ALLOWED_FIELDS = POST_ALLOWED_FIELDS - {"id"}
 STRING_FIELDS = ("image", "material", "tag", "gem", "finish", "detail", "description")
 
 UPLOAD_DIR = Path(__file__).resolve().parent.parent / "uploads" / "jewellery"
+VIDEO_UPLOAD_DIR = Path(__file__).resolve().parent.parent / "uploads" / "videos"
 ALLOWED_IMAGE_EXTENSIONS = {".webp", ".png", ".jpg", ".jpeg"}
+ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_VIDEO_BYTES = 30 * 1024 * 1024  # 30 MB
 
 VALID_ORDER_STATUSES = ("CONFIRMED", "PREPARING_ORDER", "DISPATCHED", "DELIVERED", "CANCELLED")
 VALID_PAYMENT_STATUSES = ("PENDING", "PAID", "FAILED")
@@ -255,6 +277,199 @@ def _validate_product_fields(payload: dict[str, Any], *, is_create: bool) -> tup
 def admin_health() -> tuple[Response, int]:
     """Protected health check verifying admin authentication and authorization."""
     return jsonify({"ok": True, "status": "admin_ready"}), 200
+
+
+@admin_bp.route("/dashboard", methods=["GET"])
+@admin_required
+def get_dashboard_summary() -> tuple[Response, int]:
+    """Return aggregated KPIs, recent orders, sales overview, and top 5 popular products."""
+    try:
+        products_col = get_products_collection()
+        orders_col = get_orders_collection()
+        users_col = get_users_collection()
+
+        total_products = products_col.count_documents({})
+        total_orders = orders_col.count_documents({})
+        total_customers = users_col.count_documents({"role": {"$ne": "admin"}})
+
+        rev_pipeline = [
+            {
+                "$group": {
+                    "_id": None,
+                    "totalRevenue": {
+                        "$sum": {
+                            "$cond": [{"$ne": ["$orderStatus", "CANCELLED"]}, "$totalAmount", 0]
+                        }
+                    },
+                    "paidRevenue": {
+                        "$sum": {
+                            "$cond": [
+                                {
+                                    "$and": [
+                                        {"$ne": ["$orderStatus", "CANCELLED"]},
+                                        {"$eq": ["$paymentStatus", "PAID"]},
+                                    ]
+                                },
+                                "$totalAmount",
+                                0,
+                            ]
+                        }
+                    },
+                    "pendingRevenue": {
+                        "$sum": {
+                            "$cond": [
+                                {
+                                    "$and": [
+                                        {"$ne": ["$orderStatus", "CANCELLED"]},
+                                        {"$eq": ["$paymentStatus", "PENDING"]},
+                                    ]
+                                },
+                                "$totalAmount",
+                                0,
+                            ]
+                        }
+                    },
+                    "activeOrders": {
+                        "$sum": {
+                            "$cond": [{"$ne": ["$orderStatus", "CANCELLED"]}, 1, 0]
+                        }
+                    },
+                    "cancelledOrders": {
+                        "$sum": {
+                            "$cond": [{"$eq": ["$orderStatus", "CANCELLED"]}, 1, 0]
+                        }
+                    },
+                }
+            }
+        ]
+        rev_rows = list(orders_col.aggregate(rev_pipeline))
+        rev_doc = rev_rows[0] if rev_rows else {}
+
+        status_rows = list(orders_col.aggregate([
+            {"$group": {"_id": "$orderStatus", "count": {"$sum": 1}}}
+        ]))
+        status_counts = {s: 0 for s in VALID_ORDER_STATUSES}
+        for row in status_rows:
+            st = row.get("_id")
+            if st in status_counts:
+                status_counts[st] = int(row.get("count", 0))
+
+        daily_rows = list(orders_col.aggregate([
+            {"$match": {"orderStatus": {"$ne": "CANCELLED"}, "createdAt": {"$type": "date"}}},
+            {
+                "$group": {
+                    "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$createdAt"}},
+                    "orders": {"$sum": 1},
+                    "revenue": {"$sum": "$totalAmount"},
+                }
+            },
+            {"$sort": {"_id": -1}},
+            {"$limit": 7},
+        ]))
+        daily_trend = [
+            {
+                "date": row["_id"],
+                "orders": int(row.get("orders", 0)),
+                "revenue": row.get("revenue", 0),
+            }
+            for row in reversed(daily_rows)
+        ]
+
+        recent_docs = list(
+            orders_col.find(
+                {},
+                {
+                    "_id": 0,
+                    "orderId": 1,
+                    "customer.name": 1,
+                    "items": 1,
+                    "totalAmount": 1,
+                    "paymentStatus": 1,
+                    "orderStatus": 1,
+                    "createdAt": 1,
+                },
+            )
+            .sort([("createdAt", DESCENDING)])
+            .limit(6)
+        )
+        recent_orders = []
+        for doc in recent_docs:
+            c_at = doc.get("createdAt")
+            items = doc.get("items") or []
+            recent_orders.append({
+                "orderId": doc.get("orderId", ""),
+                "customerName": (doc.get("customer") or {}).get("name", "Customer"),
+                "itemCount": sum(int(i.get("qty", 1)) for i in items if isinstance(i, dict)),
+                "totalAmount": doc.get("totalAmount", 0),
+                "paymentStatus": doc.get("paymentStatus", "PENDING"),
+                "orderStatus": doc.get("orderStatus", "CONFIRMED"),
+                "createdAt": c_at.isoformat() if isinstance(c_at, datetime) else c_at,
+            })
+
+        pop_rows = list(orders_col.aggregate([
+            {"$match": {"orderStatus": {"$ne": "CANCELLED"}}},
+            {"$unwind": "$items"},
+            {
+                "$group": {
+                    "_id": {"$ifNull": ["$items.productId", "$items.name"]},
+                    "name": {"$first": "$items.name"},
+                    "image": {"$first": "$items.image"},
+                    "unitsSold": {"$sum": {"$ifNull": ["$items.qty", 1]}},
+                    "revenue": {
+                        "$sum": {
+                            "$multiply": [
+                                {"$ifNull": ["$items.price", 0]},
+                                {"$ifNull": ["$items.qty", 1]},
+                            ]
+                        }
+                    },
+                }
+            },
+            {"$sort": {"unitsSold": DESCENDING, "revenue": DESCENDING}},
+            {"$limit": 5},
+        ]))
+        pop_ids = [r["_id"] for r in pop_rows if isinstance(r.get("_id"), str)]
+        prod_meta: dict[str, dict[str, Any]] = {}
+        if pop_ids:
+            for p_doc in products_col.find({"id": {"$in": pop_ids}}, {"_id": 0, "id": 1, "name": 1, "image": 1, "category": 1}):
+                prod_meta[p_doc["id"]] = p_doc
+
+        popular_products = []
+        for r in pop_rows:
+            pid = r.get("_id") or ""
+            meta = prod_meta.get(pid, {})
+            popular_products.append({
+                "id": pid,
+                "name": meta.get("name") or r.get("name") or pid,
+                "category": meta.get("category", ""),
+                "image": meta.get("image") or r.get("image") or "",
+                "unitsSold": int(r.get("unitsSold", 0)),
+                "revenue": r.get("revenue", 0),
+            })
+
+        return jsonify({
+            "kpis": {
+                "totalProducts": int(total_products),
+                "totalOrders": int(total_orders),
+                "totalCustomers": int(total_customers),
+                "totalRevenue": rev_doc.get("totalRevenue", 0),
+                "paidRevenue": rev_doc.get("paidRevenue", 0),
+                "pendingRevenue": rev_doc.get("pendingRevenue", 0),
+                "activeOrders": int(rev_doc.get("activeOrders", 0)),
+                "cancelledOrders": int(rev_doc.get("cancelledOrders", 0)),
+            },
+            "recentOrders": recent_orders,
+            "salesOverview": {
+                "paidRevenue": rev_doc.get("paidRevenue", 0),
+                "pendingRevenue": rev_doc.get("pendingRevenue", 0),
+                "totalRevenue": rev_doc.get("totalRevenue", 0),
+                "statusCounts": status_counts,
+                "dailyTrend": daily_trend,
+            },
+            "popularProducts": popular_products,
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
 
 
 @admin_bp.route("/products", methods=["GET"])
@@ -920,3 +1135,537 @@ def delete_collection(collection_id: str) -> tuple[Response, int]:
 def upload_collection_banner() -> tuple[Response, int]:
     """Upload a validated collection banner image and return its public /uploads/jewellery/ URL."""
     return _save_validated_image()
+
+
+@admin_bp.route("/homepage-content", methods=["GET"])
+@admin_required
+def list_homepage_content() -> tuple[Response, int]:
+    """Return all three simplified homepage content sections merged with defaults."""
+    try:
+        col = get_homepage_content_collection()
+        return jsonify({"sections": get_merged_homepage_content(col)}), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/homepage-content/<section_key>", methods=["PUT"])
+@admin_required
+def update_homepage_content(section_key: str) -> tuple[Response, int]:
+    """Validate and upsert one homepage content section independently."""
+    if section_key not in VALID_HOMEPAGE_SECTION_KEYS:
+        return jsonify({"error": "Section not found."}), 404
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid or malformed JSON payload."}), 400
+
+    try:
+        col = get_homepage_content_collection()
+        existing = col.find_one({"sectionKey": section_key})
+        cleaned, err = validate_homepage_section_update(section_key, payload, existing_doc=existing)
+        if err or cleaned is None:
+            return jsonify({"error": err or "Invalid section data."}), 400
+
+        now = datetime.now(timezone.utc)
+        col.update_one(
+            {"sectionKey": section_key},
+            {
+                "$set": {
+                    "sectionKey": section_key,
+                    **cleaned,
+                    "updatedAt": now,
+                }
+            },
+            upsert=True,
+        )
+        updated = col.find_one({"sectionKey": section_key})
+        return jsonify({
+            "message": "Section saved successfully.",
+            "section": merge_homepage_section(section_key, updated),
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/homepage-content/upload", methods=["POST"])
+@admin_required
+def upload_homepage_content_image() -> tuple[Response, int]:
+    """Upload a validated homepage content image using shared image upload security."""
+    return _save_validated_image()
+
+
+def _has_valid_video_signature(ext: str, data: bytes) -> bool:
+    if ext == ".mp4":
+        return len(data) >= 12 and data[4:8] == b"ftyp"
+    if ext == ".webm":
+        return len(data) >= 4 and data[:4] == b"\x1a\x45\xdf\xa3"
+    return False
+
+
+@admin_bp.route("/homepage-content/upload-video", methods=["POST"])
+@admin_required
+def upload_homepage_content_video() -> tuple[Response, int]:
+    """Validate and store an uploaded MP4/WebM hero background video."""
+    file = request.files.get("video")
+    if file is None or not file.filename:
+        return jsonify({"error": "Video file is required under form field 'video'."}), 400
+
+    ext = Path(file.filename).suffix.lower()
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        return jsonify({"error": "Unsupported video format. Allowed: .mp4, .webm."}), 400
+
+    data = file.stream.read(MAX_VIDEO_BYTES + 1)
+    if len(data) == 0:
+        return jsonify({"error": "Uploaded video file is empty."}), 400
+    if len(data) > MAX_VIDEO_BYTES:
+        return jsonify({"error": "Video size exceeds the 30 MB limit."}), 413
+
+    if not _has_valid_video_signature(ext, data):
+        return jsonify({"error": "Invalid video file content."}), 400
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    try:
+        VIDEO_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        target_path = VIDEO_UPLOAD_DIR / filename
+        target_path.write_bytes(data)
+    except OSError:
+        return jsonify({"error": "Unable to store uploaded video."}), 500
+
+    return jsonify({
+        "ok": True,
+        "url": f"/uploads/videos/{filename}",
+        "filename": filename,
+    }), 201
+
+
+MEDIA_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(webp|png|jpg|jpeg)$")
+
+
+def _extract_upload_filename(raw_value: Any) -> str | None:
+    if not isinstance(raw_value, str):
+        return None
+    val = raw_value.strip()
+    for prefix in ("/uploads/jewellery/", "uploads/jewellery/"):
+        if val.startswith(prefix):
+            fname = val[len(prefix):]
+            if MEDIA_FILENAME_RE.fullmatch(fname):
+                return fname
+    return None
+
+
+def _walk_extract_filenames(obj: Any, found: set[str]) -> None:
+    if isinstance(obj, str):
+        fname = _extract_upload_filename(obj)
+        if fname:
+            found.add(fname)
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _walk_extract_filenames(v, found)
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk_extract_filenames(item, found)
+
+
+def _collect_media_references(target_filename: str | None = None) -> dict[str, list[dict[str, str]]]:
+    """Scan products, collections, homepage_content, homepage_sections, and orders for upload usage."""
+    refs: dict[str, list[dict[str, str]]] = {}
+
+    def add_ref(fname: str | None, ref_type: str, ref_id: str, label: str) -> None:
+        if not fname:
+            return
+        if target_filename is not None and fname != target_filename:
+            return
+        refs.setdefault(fname, []).append({
+            "type": ref_type,
+            "id": ref_id,
+            "label": label,
+        })
+
+    if target_filename is not None:
+        candidates = [f"/uploads/jewellery/{target_filename}", f"uploads/jewellery/{target_filename}"]
+        prod_query: dict[str, Any] = {"image": {"$in": candidates}}
+        coll_query: dict[str, Any] = {"bannerImage": {"$in": candidates}}
+        hc_query: dict[str, Any] = {"$or": [{"image": {"$in": candidates}}, {"slides.image": {"$in": candidates}}]}
+        ord_query: dict[str, Any] = {"items.image": {"$in": candidates}}
+    else:
+        prod_query = {"image": {"$regex": "uploads/jewellery/"}}
+        coll_query = {"bannerImage": {"$regex": "uploads/jewellery/"}}
+        hc_query = {}
+        ord_query = {"items.image": {"$regex": "uploads/jewellery/"}}
+
+    for p in get_products_collection().find(prod_query, {"_id": 0, "id": 1, "name": 1, "image": 1}):
+        add_ref(_extract_upload_filename(p.get("image")), "product", p.get("id", ""), p.get("name") or p.get("id", "Product"))
+
+    for c in get_collections_collection().find(coll_query, {"_id": 0, "id": 1, "name": 1, "bannerImage": 1}):
+        add_ref(_extract_upload_filename(c.get("bannerImage")), "collection", c.get("id", ""), c.get("name") or c.get("id", "Collection"))
+
+    for hc in get_homepage_content_collection().find(hc_query, {"_id": 0, "sectionKey": 1, "image": 1, "slides": 1}):
+        skey = hc.get("sectionKey", "homepage_content")
+        add_ref(_extract_upload_filename(hc.get("image")), "homepage_content", skey, f"Homepage: {skey}")
+        for idx, slide in enumerate(hc.get("slides") or [], start=1):
+            if isinstance(slide, dict):
+                add_ref(_extract_upload_filename(slide.get("image")), "homepage_content", skey, f"Homepage: {skey} (Slide {idx})")
+
+    db = get_db()
+    if "homepage_sections" in db.list_collection_names():
+        for hs in db["homepage_sections"].find({}, {"_id": 0}):
+            skey = str(hs.get("sectionKey") or "homepage_sections")
+            found: set[str] = set()
+            _walk_extract_filenames(hs, found)
+            for fname in sorted(found):
+                add_ref(fname, "homepage_sections", skey, f"Legacy CMS: {skey}")
+
+    for o in get_orders_collection().find(ord_query, {"_id": 0, "orderId": 1, "items.image": 1}):
+        oid = o.get("orderId", "")
+        seen_in_order: set[str] = set()
+        for item in o.get("items") or []:
+            if isinstance(item, dict):
+                fname = _extract_upload_filename(item.get("image"))
+                if fname and fname not in seen_in_order:
+                    seen_in_order.add(fname)
+                    add_ref(fname, "order", oid, f"Order {oid}")
+
+    return refs
+
+
+@admin_bp.route("/media", methods=["GET"])
+@admin_required
+def list_media_library() -> tuple[Response, int]:
+    """List validated uploaded images with search, extension filter, and usage references."""
+    search = (request.args.get("search") or "").strip().lower()
+    ext_filter = (request.args.get("ext") or "").strip().lower()
+    if ext_filter and not ext_filter.startswith("."):
+        ext_filter = f".{ext_filter}"
+
+    try:
+        refs = _collect_media_references()
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+    items: list[dict[str, Any]] = []
+    if UPLOAD_DIR.is_dir():
+        base_resolved = UPLOAD_DIR.resolve()
+        for entry in UPLOAD_DIR.iterdir():
+            fname = entry.name
+            if not MEDIA_FILENAME_RE.fullmatch(fname):
+                continue
+            try:
+                resolved = entry.resolve()
+                if not str(resolved).startswith(str(base_resolved)) or not resolved.is_file():
+                    continue
+                stat = resolved.stat()
+            except OSError:
+                continue
+
+            ext = resolved.suffix.lower()
+            if ext_filter and ext != ext_filter:
+                continue
+
+            used_by = refs.get(fname, [])
+            url = f"/uploads/jewellery/{fname}"
+            if search:
+                haystack = " ".join([fname, url, *(r.get("label", "") for r in used_by)]).lower()
+                if search not in haystack:
+                    continue
+
+            items.append({
+                "filename": fname,
+                "url": url,
+                "ext": ext.lstrip("."),
+                "sizeBytes": stat.st_size,
+                "modifiedAt": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+                "inUse": len(used_by) > 0,
+                "usedBy": used_by,
+            })
+
+    items.sort(key=lambda x: x["modifiedAt"], reverse=True)
+    return jsonify({"media": items, "total": len(items)}), 200
+
+
+@admin_bp.route("/media/upload", methods=["POST"])
+@admin_required
+def upload_media_image() -> tuple[Response, int]:
+    """Upload a validated image to the Media Library using shared upload security."""
+    return _save_validated_image()
+
+
+@admin_bp.route("/media/<filename>", methods=["DELETE"])
+@admin_required
+def delete_media_image(filename: str) -> tuple[Response, int]:
+    """Delete an uploaded image only if it is valid, exists, and has zero database references."""
+    if not MEDIA_FILENAME_RE.fullmatch(filename):
+        return jsonify({"error": "Invalid media filename."}), 400
+
+    base_resolved = UPLOAD_DIR.resolve()
+    target = (UPLOAD_DIR / filename).resolve()
+    if not str(target).startswith(str(base_resolved)):
+        return jsonify({"error": "Invalid media path."}), 400
+    if not target.is_file():
+        return jsonify({"error": "Media file not found."}), 404
+
+    try:
+        refs = _collect_media_references(target_filename=filename)
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Unable to verify media references. Deletion aborted."}), 503
+
+    used_by = refs.get(filename, [])
+    if used_by:
+        return jsonify({
+            "error": "Image is currently referenced and cannot be deleted.",
+            "filename": filename,
+            "usedBy": used_by,
+        }), 409
+
+    try:
+        target.unlink()
+    except OSError:
+        return jsonify({"error": "Unable to delete media file."}), 500
+
+    return jsonify({
+        "ok": True,
+        "message": "Media file deleted successfully.",
+        "filename": filename,
+    }), 200
+
+
+SETTINGS_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+SETTINGS_PHONE_RE = re.compile(r"^[0-9+\-\s]{10,15}$")
+
+DEFAULT_STORE_SETTINGS: dict[str, dict[str, Any]] = {
+    "storeInfo": {
+        "storeName": "Alankar Jewellery",
+        "supportEmail": "",
+        "supportPhone": "",
+        "storeAddress": "Bettiah, Bihar",
+    },
+    "storefront": {
+        "announcementEnabled": False,
+        "announcementText": "",
+        "showLiveRates": True,
+    },
+    "orders": {
+        "codEnabled": True,
+        "maxQtyPerItem": 10,
+        "defaultOrderStatus": "CONFIRMED",
+    },
+    "shipping": {
+        "shippingCharge": 0,
+        "freeShippingThreshold": 0,
+    },
+    "tax": {
+        "gstEnabled": False,
+        "gstPercent": 3,
+    },
+}
+
+
+def _merge_settings_with_defaults(doc: dict[str, Any] | None) -> dict[str, Any]:
+    merged = copy.deepcopy(DEFAULT_STORE_SETTINGS)
+    if doc:
+        for group, defaults in DEFAULT_STORE_SETTINGS.items():
+            stored_group = doc.get(group)
+            if isinstance(stored_group, dict):
+                for key in defaults:
+                    if key in stored_group and stored_group[key] is not None:
+                        merged[group][key] = stored_group[key]
+    updated_at = doc.get("updatedAt") if doc else None
+    merged["updatedAt"] = updated_at.isoformat() if isinstance(updated_at, datetime) else updated_at
+    return merged
+
+
+def _serialize_admin_account(user_doc: dict[str, Any]) -> dict[str, str]:
+    return {
+        "name": str(user_doc.get("name", "")),
+        "email": str(user_doc.get("email", "")),
+        "phone": str(user_doc.get("phone", "")),
+        "role": str(user_doc.get("role", "admin")),
+    }
+
+
+def _validate_settings_payload(
+    payload: dict[str, Any],
+    existing_doc: dict[str, Any] | None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    allowed_groups = set(DEFAULT_STORE_SETTINGS.keys())
+    unknown_groups = sorted(k for k in payload if k not in allowed_groups)
+    if unknown_groups:
+        return None, f"Unsupported settings sections: {', '.join(unknown_groups)}."
+
+    merged = _merge_settings_with_defaults(existing_doc)
+    merged.pop("updatedAt", None)
+
+    for group, section_val in payload.items():
+        if not isinstance(section_val, dict):
+            return None, f"Section '{group}' must be an object."
+        allowed_keys = set(DEFAULT_STORE_SETTINGS[group].keys())
+        unknown_keys = sorted(k for k in section_val if k not in allowed_keys)
+        if unknown_keys:
+            return None, f"Unsupported fields in '{group}': {', '.join(unknown_keys)}."
+
+    if "storeInfo" in payload:
+        si = payload["storeInfo"]
+        if "storeName" in si:
+            v = si["storeName"]
+            if not isinstance(v, str) or len(v.strip()) < 2 or len(v.strip()) > 120:
+                return None, "Store name must be between 2 and 120 characters."
+            merged["storeInfo"]["storeName"] = v.strip()
+        if "supportEmail" in si:
+            v = si["supportEmail"]
+            if not isinstance(v, str) or len(v.strip()) > 160:
+                return None, "Support email must be a valid string."
+            ev = v.strip().lower()
+            if ev and not SETTINGS_EMAIL_RE.fullmatch(ev):
+                return None, "Please enter a valid support email address."
+            merged["storeInfo"]["supportEmail"] = ev
+        if "supportPhone" in si:
+            v = si["supportPhone"]
+            if not isinstance(v, str):
+                return None, "Support phone must be a string."
+            pv = v.strip()
+            if pv and not SETTINGS_PHONE_RE.fullmatch(pv):
+                return None, "Support phone must be 10 to 15 digits."
+            merged["storeInfo"]["supportPhone"] = pv
+        if "storeAddress" in si:
+            v = si["storeAddress"]
+            if not isinstance(v, str) or len(v.strip()) > 300:
+                return None, "Store address must be a string up to 300 characters."
+            merged["storeInfo"]["storeAddress"] = v.strip()
+
+    if "storefront" in payload:
+        sf = payload["storefront"]
+        for bool_k in ("announcementEnabled", "showLiveRates"):
+            if bool_k in sf:
+                if not isinstance(sf[bool_k], bool):
+                    return None, f"Field 'storefront.{bool_k}' must be a boolean."
+                merged["storefront"][bool_k] = sf[bool_k]
+        if "announcementText" in sf:
+            v = sf["announcementText"]
+            if not isinstance(v, str) or len(v.strip()) > 240:
+                return None, "Announcement text must be a string up to 240 characters."
+            merged["storefront"]["announcementText"] = v.strip()
+
+    if "orders" in payload:
+        od = payload["orders"]
+        if "codEnabled" in od:
+            if not isinstance(od["codEnabled"], bool):
+                return None, "Field 'orders.codEnabled' must be a boolean."
+            merged["orders"]["codEnabled"] = od["codEnabled"]
+        if "maxQtyPerItem" in od:
+            v = od["maxQtyPerItem"]
+            if not _is_int(v) or v < 1 or v > 20:
+                return None, "Max quantity per item must be an integer between 1 and 20."
+            merged["orders"]["maxQtyPerItem"] = v
+        if "defaultOrderStatus" in od:
+            v = od["defaultOrderStatus"]
+            if not isinstance(v, str) or v.strip().upper() not in VALID_ORDER_STATUSES:
+                return None, f"Default order status must be one of: {', '.join(VALID_ORDER_STATUSES)}."
+            merged["orders"]["defaultOrderStatus"] = v.strip().upper()
+
+    if "shipping" in payload:
+        sh = payload["shipping"]
+        for num_k in ("shippingCharge", "freeShippingThreshold"):
+            if num_k in sh:
+                v = sh[num_k]
+                if not _is_number(v) or v < 0:
+                    return None, f"Field 'shipping.{num_k}' must be a non-negative number."
+                merged["shipping"][num_k] = v
+
+    if "tax" in payload:
+        tx = payload["tax"]
+        if "gstEnabled" in tx:
+            if not isinstance(tx["gstEnabled"], bool):
+                return None, "Field 'tax.gstEnabled' must be a boolean."
+            merged["tax"]["gstEnabled"] = tx["gstEnabled"]
+        if "gstPercent" in tx:
+            v = tx["gstPercent"]
+            if not _is_number(v) or v < 0 or v > 28:
+                return None, "GST percentage must be a number between 0 and 28."
+            merged["tax"]["gstPercent"] = v
+
+    return merged, None
+
+
+@admin_bp.route("/settings", methods=["GET"])
+@admin_required
+def get_admin_settings() -> tuple[Response, int]:
+    """Return merged store settings and safe current admin account details."""
+    try:
+        col = get_settings_collection()
+        doc = col.find_one({"settingsKey": "main"})
+        return jsonify({
+            "settings": _merge_settings_with_defaults(doc),
+            "account": _serialize_admin_account(g.current_user),
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/settings", methods=["PUT"])
+@admin_required
+def update_admin_settings() -> tuple[Response, int]:
+    """Validate and upsert store settings in MongoDB store_settings."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not payload:
+        return jsonify({"error": "Invalid or empty JSON payload."}), 400
+
+    try:
+        col = get_settings_collection()
+        existing = col.find_one({"settingsKey": "main"})
+        cleaned, err = _validate_settings_payload(payload, existing)
+        if err or cleaned is None:
+            return jsonify({"error": err or "Invalid settings data."}), 400
+
+        now = datetime.now(timezone.utc)
+        col.update_one(
+            {"settingsKey": "main"},
+            {"$set": {"settingsKey": "main", **cleaned, "updatedAt": now}},
+            upsert=True,
+        )
+        updated = col.find_one({"settingsKey": "main"})
+        return jsonify({
+            "message": "Settings saved successfully.",
+            "settings": _merge_settings_with_defaults(updated),
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/settings/account", methods=["PUT"])
+@admin_required
+def update_admin_account() -> tuple[Response, int]:
+    """Update only safe profile fields (name, phone) for the logged-in admin."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not payload:
+        return jsonify({"error": "Invalid or empty JSON payload."}), 400
+
+    allowed = {"name", "phone"}
+    disallowed = sorted(k for k in payload if k not in allowed)
+    if disallowed:
+        return jsonify({"error": f"Unsupported or protected fields: {', '.join(disallowed)}."}), 400
+
+    updates: dict[str, Any] = {"updatedAt": datetime.now(timezone.utc)}
+    if "name" in payload:
+        raw_name = payload["name"]
+        if not isinstance(raw_name, str) or len(raw_name.strip()) < 2 or len(raw_name.strip()) > 120:
+            return jsonify({"error": "Name must be between 2 and 120 characters."}), 400
+        updates["name"] = raw_name.strip()
+
+    if "phone" in payload:
+        raw_phone = payload["phone"]
+        if not isinstance(raw_phone, str):
+            return jsonify({"error": "Phone must be a string."}), 400
+        phone = raw_phone.strip()
+        if phone and not SETTINGS_PHONE_RE.fullmatch(phone):
+            return jsonify({"error": "Phone must be 10 to 15 digits."}), 400
+        updates["phone"] = phone
+
+    try:
+        users = get_users_collection()
+        users.update_one({"_id": g.current_user["_id"]}, {"$set": updates})
+        updated = users.find_one({"_id": g.current_user["_id"]}) or g.current_user
+        return jsonify({
+            "message": "Admin account updated successfully.",
+            "account": _serialize_admin_account(updated),
+        }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503

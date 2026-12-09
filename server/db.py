@@ -24,6 +24,8 @@ _users_index_ready = False
 _products_indexes_ready = False
 _orders_indexes_ready = False
 _collections_indexes_ready = False
+_homepage_content_indexes_ready = False
+_settings_indexes_ready = False
 
 
 def get_mongo_db_name() -> str:
@@ -99,3 +101,23 @@ def get_collections_collection() -> Collection[dict[str, Any]]:
         collections.create_index("createdAt")
         _collections_indexes_ready = True
     return collections
+
+
+def get_homepage_content_collection() -> Collection[dict[str, Any]]:
+    """Return the MongoDB `homepage_content` collection and ensure unique sectionKey index."""
+    global _homepage_content_indexes_ready
+    content = get_db()["homepage_content"]
+    if not _homepage_content_indexes_ready:
+        content.create_index("sectionKey", unique=True)
+        _homepage_content_indexes_ready = True
+    return content
+
+
+def get_settings_collection() -> Collection[dict[str, Any]]:
+    """Return the MongoDB `store_settings` collection and ensure unique settingsKey index."""
+    global _settings_indexes_ready
+    settings = get_db()["store_settings"]
+    if not _settings_indexes_ready:
+        settings.create_index("settingsKey", unique=True)
+        _settings_indexes_ready = True
+    return settings

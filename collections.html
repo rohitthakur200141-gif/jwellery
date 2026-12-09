@@ -80,6 +80,37 @@
   </div>
 
   <section id="collections-showcase-grid" class="collections-showcase-grid" aria-label="Active jewellery collections" hidden></section>
+
+  <section id="all-products-section" class="collections-all-products" aria-labelledby="all-products-title">
+    <div class="heritage-heading">
+      <p class="eyebrow">Alankar Jewellery / Complete Catalogue</p>
+      <h2 id="all-products-title">All <em>Pieces.</em></h2>
+      <span class="ornament">✧</span>
+      <p>Explore every signature ring, necklace, earring, bracelet, and diamond creation.</p>
+    </div>
+
+    <div class="collection-toolbar">
+      <div class="category-tabs" aria-label="Filter all jewellery">
+        <button type="button" class="active" data-all-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-all-filter="rings" aria-pressed="false">Rings</button>
+        <button type="button" data-all-filter="necklaces" aria-pressed="false">Necklaces</button>
+        <button type="button" data-all-filter="earrings" aria-pressed="false">Earrings</button>
+        <button type="button" data-all-filter="bracelets" aria-pressed="false">Bracelets</button>
+        <button type="button" data-all-filter="diamonds" aria-pressed="false">Diamonds</button>
+      </div>
+      <div class="collection-toolbar-right">
+        <span id="all-products-count" class="collection-filtered-count">Loading pieces…</span>
+        <select id="all-products-sort" aria-label="Sort all jewellery">
+          <option value="featured">Featured</option>
+          <option value="price-low">Price: low to high</option>
+          <option value="price-high">Price: high to low</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="all-products-status" class="collections-state-card" hidden></div>
+    <div class="product-grid" id="all-products-grid"></div>
+  </section>
 </main>
 
 <footer>

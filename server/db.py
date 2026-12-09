@@ -85,6 +85,7 @@ def get_orders_collection() -> Collection[dict[str, Any]]:
     if not _orders_indexes_ready:
         orders.create_index("orderId", unique=True)
         orders.create_index("requestId", unique=True, sparse=True)
+        orders.create_index("razorpayOrderId", unique=True, sparse=True)
         orders.create_index("orderStatus")
         orders.create_index("createdAt")
         _orders_indexes_ready = True

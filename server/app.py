@@ -124,12 +124,14 @@ def public_settings() -> tuple[Response, int]:
                 "storefront.announcementEnabled": 1,
                 "storefront.announcementText": 1,
                 "orders.maxQtyPerItem": 1,
+                "orders.codEnabled": 1,
             },
         )
         show_live_rates = True
         announcement_enabled = False
         announcement_text = ""
         max_qty_per_item = 10
+        cod_enabled = True
         if isinstance(doc, dict):
             sf = doc.get("storefront")
             if isinstance(sf, dict):
@@ -144,6 +146,12 @@ def public_settings() -> tuple[Response, int]:
                 raw_max = od.get("maxQtyPerItem")
                 if isinstance(raw_max, int) and not isinstance(raw_max, bool) and 1 <= raw_max <= 20:
                     max_qty_per_item = raw_max
+                if isinstance(od.get("codEnabled"), bool):
+                    cod_enabled = od["codEnabled"]
+        razorpay_enabled = bool(
+            (os.environ.get("RAZORPAY_KEY_ID") or "").strip()
+            and (os.environ.get("RAZORPAY_KEY_SECRET") or "").strip()
+        )
         return jsonify({
             "storefront": {
                 "showLiveRates": show_live_rates,
@@ -152,6 +160,8 @@ def public_settings() -> tuple[Response, int]:
             },
             "orders": {
                 "maxQtyPerItem": max_qty_per_item,
+                "codEnabled": cod_enabled,
+                "razorpayEnabled": razorpay_enabled,
             },
         }), 200
     except (PyMongoError, RuntimeError):

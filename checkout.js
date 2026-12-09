@@ -20,11 +20,18 @@
   let bag = [];
   let currentUserId = null;
   let maxQtyPerItem = 10;
+  let codEnabled = true;
+  let razorpayEnabled = false;
   let catalogMap = new Map();
   let productsLoading = true;
   let productsError = '';
   let isSubmitting = false;
-  let requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+  function newRequestId() {
+    return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  let requestId = newRequestId();
 
   function loadBagFromStorage(userId) {
     if (!userId) return [];
@@ -113,8 +120,11 @@
     }).join('');
 
     totalEl.textContent = formatMoney(total);
-    if (submitBtn) submitBtn.disabled = isSubmitting;
-    if (exceedsMaxQty) {
+    const anyPaymentEnabled = codEnabled || razorpayEnabled;
+    if (submitBtn) submitBtn.disabled = isSubmitting || !anyPaymentEnabled;
+    if (!anyPaymentEnabled) {
+      showError('No payment methods are currently available. Please contact support.');
+    } else if (exceedsMaxQty) {
       showError(`Maximum ${maxQtyPerItem} units per item allowed per order.`);
     } else if (hasUnavailable) {
       showError('One or more items in your selection are currently unavailable or out of stock.');
@@ -247,8 +257,74 @@
         if (Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20) {
           maxQtyPerItem = rawMax;
         }
+        if (typeof setData?.orders?.codEnabled === 'boolean') {
+          codEnabled = setData.orders.codEnabled;
+        }
+        if (typeof setData?.orders?.razorpayEnabled === 'boolean') {
+          razorpayEnabled = setData.orders.razorpayEnabled;
+        }
       }
     } catch {}
+
+    const codOpt = document.getElementById('payment-opt-cod');
+    const rzOpt = document.getElementById('payment-opt-razorpay');
+    const codRadio = document.querySelector('input[name="paymentMethod"][value="COD"]');
+    const rzRadio = document.querySelector('input[name="paymentMethod"][value="RAZORPAY"]');
+    const unavailMsg = document.getElementById('payment-unavailable-msg');
+    const submitBtn = document.getElementById('place-order-btn');
+
+    function getSelectedPaymentMethod() {
+      const checked = document.querySelector('input[name="paymentMethod"]:checked');
+      if (!checked || checked.disabled) return null;
+      return checked.value;
+    }
+
+    function updateSubmitButtonLabel() {
+      if (!submitBtn || isSubmitting) return;
+      const method = getSelectedPaymentMethod();
+      submitBtn.textContent = method === 'RAZORPAY' ? 'Proceed to Pay' : 'Place Order';
+    }
+
+    function syncPaymentOptions() {
+      if (codOpt) codOpt.hidden = !codEnabled;
+      if (rzOpt) rzOpt.hidden = false;
+      if (codRadio) {
+        codRadio.disabled = !codEnabled;
+        if (!codEnabled) codRadio.checked = false;
+      }
+      if (rzRadio) {
+        rzRadio.disabled = false;
+      }
+      const rzNote = document.getElementById('razorpay-opt-note');
+      if (rzNote) {
+        rzNote.textContent = razorpayEnabled
+          ? 'Cards, UPI, Netbanking & Wallets — secured by Razorpay'
+          : 'Currently unavailable — online payment is not configured yet';
+      }
+
+      const current = getSelectedPaymentMethod();
+      if (!current) {
+        if (codEnabled && codRadio) codRadio.checked = true;
+        else if (rzRadio) rzRadio.checked = true;
+      }
+
+      const anyEnabled = codEnabled || razorpayEnabled;
+      if (unavailMsg) unavailMsg.hidden = anyEnabled;
+      if (submitBtn && !isSubmitting) submitBtn.disabled = !anyEnabled;
+      updateSubmitButtonLabel();
+    }
+
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        clearError();
+        if (radio.value === 'RAZORPAY' && radio.checked && !razorpayEnabled) {
+          showError('Online payment (Razorpay) is currently unavailable. Please choose Cash on Delivery.');
+        }
+        updateSubmitButtonLabel();
+      });
+    });
+
+    syncPaymentOptions();
 
     bag = loadBagFromStorage(currentUserId);
     try {
@@ -271,12 +347,79 @@
     loadLoggedInAddresses();
 
     const form = document.getElementById('checkout-form');
-    const submitBtn = document.getElementById('place-order-btn');
+
+    function clearCartAndShowConfirmation(order) {
+      try {
+        if (currentUserId) localStorage.removeItem(`${BAG_KEY}:${currentUserId}`);
+        localStorage.removeItem(BAG_KEY);
+      } catch {}
+      fetch('/api/profile/storefront-state', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bag: [] })
+      }).catch(() => {});
+
+      shellEl.hidden = true;
+      confEl.hidden = false;
+      document.getElementById('conf-order-id').textContent = order?.orderId || '—';
+      document.getElementById('conf-order-total').textContent = formatMoney(order?.totalAmount || 0);
+
+      const subtitleEl = document.getElementById('conf-subtitle');
+      const statusEl = document.getElementById('conf-payment-status');
+      const pidRow = document.getElementById('conf-payment-id-row');
+      const pidEl = document.getElementById('conf-payment-id');
+
+      if (order?.paymentMethod === 'RAZORPAY') {
+        if (subtitleEl) subtitleEl.textContent = 'Your online payment has been verified and your Alankar Jewellery order is confirmed.';
+        if (statusEl) statusEl.textContent = `Online Payment (${order.paymentStatus || 'PAID'})`;
+        if (pidRow && pidEl && order.razorpayPaymentId) {
+          pidEl.textContent = order.razorpayPaymentId;
+          pidRow.hidden = false;
+        }
+      } else {
+        if (subtitleEl) subtitleEl.textContent = 'Your Alankar Jewellery order has been placed via Cash on Delivery.';
+        if (statusEl) statusEl.textContent = `Cash on Delivery (${order?.paymentStatus || 'PENDING'})`;
+        if (pidRow) pidRow.hidden = true;
+      }
+    }
+
+    async function cancelPendingRazorpayOrder(rzOrderId, reqId) {
+      try {
+        await fetch('/api/orders/razorpay/cancel', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ razorpayOrderId: rzOrderId, requestId: reqId })
+        });
+      } catch {}
+      requestId = newRequestId();
+    }
+
+    function resetSubmittingState() {
+      isSubmitting = false;
+      if (submitBtn) submitBtn.disabled = !(codEnabled || razorpayEnabled);
+      updateSubmitButtonLabel();
+    }
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
       if (isSubmitting) return;
       clearError();
+
+      const selectedMethod = getSelectedPaymentMethod();
+      if (!selectedMethod) {
+        showError('Please select an available payment method.');
+        return;
+      }
+      if (selectedMethod === 'COD' && !codEnabled) {
+        showError('Cash on Delivery (COD) is currently unavailable.');
+        return;
+      }
+      if (selectedMethod === 'RAZORPAY' && !razorpayEnabled) {
+        showError('Online payment (Razorpay) is currently unavailable. Please choose Cash on Delivery.');
+        return;
+      }
 
       const overLimit = bag.find(x => x.qty > maxQtyPerItem);
       if (overLimit) {
@@ -284,59 +427,152 @@
         return;
       }
 
-      const payload = {
-        requestId,
-        paymentMethod: 'COD',
-        customer: {
-          name: document.getElementById('c-name').value.trim(),
-          email: document.getElementById('c-email').value.trim(),
-          phone: document.getElementById('c-phone').value.trim()
-        },
-        address: {
-          street: document.getElementById('c-street').value.trim(),
-          city: document.getElementById('c-city').value.trim(),
-          state: document.getElementById('c-state').value.trim(),
-          pincode: document.getElementById('c-pincode').value.trim()
-        },
-        items: bag.map(x => ({ id: x.id, size: x.size || 'One size', qty: x.qty }))
+      const customer = {
+        name: document.getElementById('c-name').value.trim(),
+        email: document.getElementById('c-email').value.trim(),
+        phone: document.getElementById('c-phone').value.trim()
       };
+      const address = {
+        street: document.getElementById('c-street').value.trim(),
+        city: document.getElementById('c-city').value.trim(),
+        state: document.getElementById('c-state').value.trim(),
+        pincode: document.getElementById('c-pincode').value.trim()
+      };
+      const items = bag.map(x => ({ id: x.id, size: x.size || 'One size', qty: x.qty }));
+
+      if (selectedMethod === 'COD') {
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Placing order…';
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestId, paymentMethod: 'COD', customer, address, items })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showError(data.error || 'Unable to place your order. Please try again.');
+            return;
+          }
+          clearCartAndShowConfirmation(data.order);
+        } catch {
+          showError('Network error while placing your order. Please try again.');
+        } finally {
+          resetSubmittingState();
+        }
+        return;
+      }
+
+      if (typeof window.Razorpay !== 'function') {
+        showError('Online payment gateway could not be loaded. Please refresh or choose Cash on Delivery.');
+        return;
+      }
 
       isSubmitting = true;
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Placing order…';
+      submitBtn.textContent = 'Initiating payment…';
+
+      let createData;
       try {
-        const res = await fetch('/api/orders', {
+        const res = await fetch('/api/orders/razorpay/create', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ requestId, customer, address, items })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          showError(data.error || 'Unable to place your order. Please try again.');
+        createData = await res.json().catch(() => ({}));
+        if (!res.ok || !createData?.razorpayOrderId || !createData?.keyId) {
+          showError(createData?.error || 'Unable to initiate online payment. Please try again.');
+          resetSubmittingState();
           return;
         }
-
-        try {
-          if (currentUserId) localStorage.removeItem(`${BAG_KEY}:${currentUserId}`);
-          localStorage.removeItem(BAG_KEY);
-        } catch {}
-        fetch('/api/profile/storefront-state', {
-          method: 'PUT',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bag: [] })
-        }).catch(() => {});
-        shellEl.hidden = true;
-        confEl.hidden = false;
-        document.getElementById('conf-order-id').textContent = data.order?.orderId || '—';
-        document.getElementById('conf-order-total').textContent = formatMoney(data.order?.totalAmount || 0);
       } catch {
-        showError('Network error while placing your order. Please try again.');
-      } finally {
-        isSubmitting = false;
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Place Order';
+        showError('Network error while initiating payment. Please try again.');
+        resetSubmittingState();
+        return;
+      }
+
+      const activeRzOrderId = createData.razorpayOrderId;
+      const activeReqId = requestId;
+      let paymentHandled = false;
+
+      const rzp = new window.Razorpay({
+        key: createData.keyId,
+        amount: createData.amount,
+        currency: createData.currency || 'INR',
+        name: 'Alankar Jewellery',
+        description: `Order ${createData.order?.orderId || ''}`.trim(),
+        order_id: activeRzOrderId,
+        prefill: {
+          name: customer.name,
+          email: customer.email,
+          contact: customer.phone
+        },
+        notes: {
+          orderId: createData.order?.orderId || ''
+        },
+        theme: { color: '#2C104A' },
+        handler: async response => {
+          paymentHandled = true;
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verifying payment…';
+          try {
+            const vRes = await fetch('/api/orders/razorpay/verify', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response?.razorpay_order_id || activeRzOrderId,
+                razorpay_payment_id: response?.razorpay_payment_id || '',
+                razorpay_signature: response?.razorpay_signature || ''
+              })
+            });
+            const vData = await vRes.json().catch(() => ({}));
+            if (!vRes.ok) {
+              showError(vData.error || 'Payment verification failed. Please contact support if amount was debited.');
+              resetSubmittingState();
+              return;
+            }
+            clearCartAndShowConfirmation(vData.order);
+          } catch {
+            showError('Network error while verifying your payment. Please refresh or check your orders.');
+            resetSubmittingState();
+          }
+        },
+        modal: {
+          ondismiss: async () => {
+            if (paymentHandled) return;
+            paymentHandled = true;
+            await cancelPendingRazorpayOrder(activeRzOrderId, activeReqId);
+            showError('Payment was cancelled. Your bag is preserved — you may retry or choose another payment method.');
+            resetSubmittingState();
+          }
+        }
+      });
+
+      if (typeof rzp.on === 'function') {
+        rzp.on('payment.failed', async failResp => {
+          if (paymentHandled) return;
+          paymentHandled = true;
+          try {
+            if (typeof rzp.close === 'function') rzp.close();
+          } catch {}
+          await cancelPendingRazorpayOrder(activeRzOrderId, activeReqId);
+          const desc = failResp?.error?.description || 'Payment failed. Please try again or choose another payment method.';
+          showError(desc);
+          resetSubmittingState();
+        });
+      }
+
+      try {
+        submitBtn.textContent = 'Awaiting payment…';
+        rzp.open();
+      } catch {
+        await cancelPendingRazorpayOrder(activeRzOrderId, activeReqId);
+        showError('Unable to open payment window. Please try again.');
+        resetSubmittingState();
       }
     });
   });

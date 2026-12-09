@@ -12,9 +12,11 @@ from pymongo.errors import PyMongoError
 try:
     from db import get_products_collection
     from routes.collections import _serialize_public_product
+    from routes.orders import _maybe_release_expired_pending_orders
 except ImportError:
     from server.db import get_products_collection
     from server.routes.collections import _serialize_public_product
+    from server.routes.orders import _maybe_release_expired_pending_orders
 
 products_bp = Blueprint("products", __name__, url_prefix="/api/products")
 
@@ -58,6 +60,7 @@ def list_public_products() -> tuple[Response, int]:
 
     try:
         col = get_products_collection()
+        _maybe_release_expired_pending_orders(products_col=col)
         docs = list(col.find(query).sort(sort_spec))
         items = [_serialize_public_product(doc) for doc in docs]
         return jsonify({"products": items, "total": len(items)}), 200

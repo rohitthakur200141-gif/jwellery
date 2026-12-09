@@ -11,13 +11,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from bson import ObjectId
 from dotenv import load_dotenv
-from flask import Flask, Response, abort, jsonify, request, send_from_directory, session
-from pymongo import MongoClient
-from pymongo.collection import Collection
-from pymongo.errors import DuplicateKeyError, PyMongoError
-from werkzeug.security import check_password_hash, generate_password_hash
+from flask import Flask, Response, abort, jsonify, redirect, request, send_from_directory
+from pymongo.errors import PyMongoError
+
+try:
+    from db import get_settings_collection, get_users_collection, ping_db
+    from routes.admin import admin_bp
+    from routes.auth import auth_bp
+    from routes.collections import collections_bp
+    from routes.homepage_content import homepage_content_bp
+    from routes.orders import orders_bp
+    from routes.products import products_bp
+except ImportError:
+    from server.db import get_settings_collection, get_users_collection, ping_db
+    from server.routes.admin import admin_bp
+    from server.routes.auth import auth_bp
+    from server.routes.collections import collections_bp
+    from server.routes.homepage_content import homepage_content_bp
+    from server.routes.orders import orders_bp
+    from server.routes.products import products_bp
 
 SERVER_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = SERVER_DIR.parent
@@ -26,37 +39,37 @@ FRONTEND_DIR = SERVER_DIR.parent
 load_dotenv(SERVER_DIR / ".env")
 load_dotenv(FRONTEND_DIR / ".env.local")
 
-MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/")
-MONGO_DB = os.environ.get("MONGO_DB", "alankar_jewellery")
 PORT = int(os.environ.get("PORT", "5000"))
+
+UPLOAD_DIR = SERVER_DIR / "uploads" / "jewellery"
+UPLOAD_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(webp|png|jpg|jpeg)$")
+VIDEO_UPLOAD_DIR = SERVER_DIR / "uploads" / "videos"
+VIDEO_UPLOAD_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(mp4|webm)$")
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TROY_OUNCE_GRAMS = 31.1034768
 BLOCKED_PREFIXES = ("server/", "api/", ".git/", ".env", "dev-server.mjs")
 
+secret_key = (os.environ.get("FLASK_SECRET_KEY") or "").strip()
+if not secret_key:
+    raise RuntimeError(
+        "FLASK_SECRET_KEY environment variable is not set. "
+        "Configure it in server/.env before starting the server."
+    )
+
 app = Flask(__name__, static_folder=None)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "alankar-dev-secret-change-in-production")
+app.secret_key = secret_key
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("FLASK_COOKIE_SECURE", "").lower() == "true",
 )
-
-_mongo_client: MongoClient[dict[str, Any]] | None = None
-_index_ready = False
-
-
-def get_users_collection() -> Collection[dict[str, Any]]:
-    """Return the MongoDB `users` collection and ensure unique email indexing."""
-    global _mongo_client, _index_ready
-    if _mongo_client is None:
-        _mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    db = _mongo_client[MONGO_DB]
-    users = db["users"]
-    if not _index_ready:
-        users.create_index("email", unique=True)
-        _index_ready = True
-    return users
+app.register_blueprint(auth_bp)
+app.register_blueprint(admin_bp)
+app.register_blueprint(collections_bp)
+app.register_blueprint(homepage_content_bp)
+app.register_blueprint(orders_bp)
+app.register_blueprint(products_bp)
 
 
 def serialize_user(doc: dict[str, Any]) -> dict[str, str]:
@@ -87,118 +100,62 @@ def add_cors_headers(response: Response) -> Response:
 
 @app.route("/api/health", methods=["GET"])
 def health() -> tuple[Response, int]:
-    """Report Flask and MongoDB connectivity status."""
+    """Report Flask and MongoDB connectivity status without exposing secrets."""
     try:
-        users = get_users_collection()
-        users.database.command("ping")
-        return jsonify({"ok": True, "db": "connected", "database": MONGO_DB}), 200
-    except PyMongoError as exc:
-        return jsonify({"ok": False, "db": "disconnected", "error": str(exc)}), 503
-
-
-@app.route("/api/auth/register", methods=["POST", "OPTIONS"])
-def register() -> tuple[Response, int] | Response:
-    if request.method == "OPTIONS":
-        return Response(status=204)
-
-    data = request.get_json(silent=True) or {}
-    name = (data.get("name") or "").strip()
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
-
-    if len(name) < 2:
-        return jsonify({"error": "Please enter your full name (at least 2 characters)."}), 400
-    if not EMAIL_RE.match(email):
-        return jsonify({"error": "Please enter a valid email address."}), 400
-    if len(password) < 6:
-        return jsonify({"error": "Password must be at least 6 characters long."}), 400
-
-    try:
-        users = get_users_collection()
-        doc = {
-            "name": name,
-            "email": email,
-            "password_hash": generate_password_hash(password),
-            "created_at": datetime.now(timezone.utc),
-        }
-        result = users.insert_one(doc)
-        doc["_id"] = result.inserted_id
-    except DuplicateKeyError:
-        return jsonify({"error": "An account with this email already exists."}), 409
-    except PyMongoError:
+        database_name = ping_db()
+        return jsonify({"ok": True, "db": "connected", "database": database_name}), 200
+    except (PyMongoError, RuntimeError):
         return jsonify({
-            "error": "Database unavailable. Please ensure MongoDB is running and MONGO_URI is configured."
+            "ok": False,
+            "db": "disconnected",
+            "error": "Database connection unavailable.",
         }), 503
 
-    user = serialize_user(doc)
-    session["user_id"] = user["id"]
-    session["user_name"] = user["name"]
-    session["user_email"] = user["email"]
-    return jsonify({"message": "Account created successfully.", "user": user}), 201
 
-
-@app.route("/api/auth/login", methods=["POST", "OPTIONS"])
-def login() -> tuple[Response, int] | Response:
-    if request.method == "OPTIONS":
-        return Response(status=204)
-
-    data = request.get_json(silent=True) or {}
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
-
-    if not EMAIL_RE.match(email) or not password:
-        return jsonify({"error": "Please enter both a valid email and your password."}), 400
-
+@app.route("/api/settings/public", methods=["GET"])
+def public_settings() -> tuple[Response, int]:
+    """Expose only safe public storefront flags without leaking private settings."""
     try:
-        users = get_users_collection()
-        doc = users.find_one({"email": email})
-    except PyMongoError:
+        doc = get_settings_collection().find_one(
+            {"settingsKey": "main"},
+            {
+                "_id": 0,
+                "storefront.showLiveRates": 1,
+                "storefront.announcementEnabled": 1,
+                "storefront.announcementText": 1,
+                "orders.maxQtyPerItem": 1,
+            },
+        )
+        show_live_rates = True
+        announcement_enabled = False
+        announcement_text = ""
+        max_qty_per_item = 10
+        if isinstance(doc, dict):
+            sf = doc.get("storefront")
+            if isinstance(sf, dict):
+                if isinstance(sf.get("showLiveRates"), bool):
+                    show_live_rates = sf["showLiveRates"]
+                if isinstance(sf.get("announcementEnabled"), bool):
+                    announcement_enabled = sf["announcementEnabled"]
+                if isinstance(sf.get("announcementText"), str):
+                    announcement_text = sf["announcementText"].strip()
+            od = doc.get("orders")
+            if isinstance(od, dict):
+                raw_max = od.get("maxQtyPerItem")
+                if isinstance(raw_max, int) and not isinstance(raw_max, bool) and 1 <= raw_max <= 20:
+                    max_qty_per_item = raw_max
         return jsonify({
-            "error": "Database unavailable. Please ensure MongoDB is running and MONGO_URI is configured."
-        }), 503
-
-    if not doc or not check_password_hash(doc.get("password_hash", ""), password):
-        return jsonify({"error": "Invalid email or password."}), 401
-
-    user = serialize_user(doc)
-    session["user_id"] = user["id"]
-    session["user_name"] = user["name"]
-    session["user_email"] = user["email"]
-    return jsonify({"message": "Signed in successfully.", "user": user}), 200
-
-
-@app.route("/api/auth/logout", methods=["POST", "OPTIONS"])
-def logout() -> tuple[Response, int] | Response:
-    if request.method == "OPTIONS":
-        return Response(status=204)
-
-    session.clear()
-    return jsonify({"ok": True, "message": "Signed out successfully."}), 200
-
-
-@app.route("/api/auth/me", methods=["GET"])
-def me() -> tuple[Response, int]:
-    user_id = session.get("user_id")
-    if not user_id:
-        return jsonify({"authenticated": False, "user": None}), 200
-
-    try:
-        users = get_users_collection()
-        doc = users.find_one({"_id": ObjectId(user_id)})
-        if not doc:
-            session.clear()
-            return jsonify({"authenticated": False, "user": None}), 200
-        return jsonify({"authenticated": True, "user": serialize_user(doc)}), 200
-    except PyMongoError:
-        # Fall back to the signed session payload if MongoDB is temporarily unreachable
-        return jsonify({
-            "authenticated": True,
-            "user": {
-                "id": user_id,
-                "name": session.get("user_name", ""),
-                "email": session.get("user_email", ""),
+            "storefront": {
+                "showLiveRates": show_live_rates,
+                "announcementEnabled": announcement_enabled,
+                "announcementText": announcement_text,
+            },
+            "orders": {
+                "maxQtyPerItem": max_qty_per_item,
             },
         }), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
 
 
 @app.route("/api/rates", methods=["GET"])
@@ -237,6 +194,34 @@ def rates() -> tuple[Response, int]:
         }), 200
     except (urllib.error.URLError, KeyError, ValueError):
         return jsonify({"error": "Unable to fetch live bullion rates"}), 502
+
+
+@app.route("/uploads/jewellery/<filename>", methods=["GET"])
+def serve_uploaded_jewellery_image(filename: str) -> Response:
+    """Serve validated uploaded jewellery images without exposing server/ files."""
+    if not UPLOAD_FILENAME_RE.fullmatch(filename):
+        abort(404)
+    target = (UPLOAD_DIR / filename).resolve()
+    if not str(target).startswith(str(UPLOAD_DIR.resolve())) or not target.is_file():
+        abort(404)
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
+@app.route("/uploads/videos/<filename>", methods=["GET"])
+def serve_uploaded_video(filename: str) -> Response:
+    """Serve validated uploaded hero videos without exposing server/ files."""
+    if not VIDEO_UPLOAD_FILENAME_RE.fullmatch(filename):
+        abort(404)
+    target = (VIDEO_UPLOAD_DIR / filename).resolve()
+    if not str(target).startswith(str(VIDEO_UPLOAD_DIR.resolve())) or not target.is_file():
+        abort(404)
+    return send_from_directory(VIDEO_UPLOAD_DIR, filename)
+
+
+@app.route("/admin", methods=["GET"])
+def admin_redirect() -> Response:
+    """Redirect /admin to the admin dashboard page."""
+    return redirect("/admin/dashboard.html")
 
 
 @app.route("/", defaults={"path": "index.html"})

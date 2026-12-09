@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2C104A">
+  <meta name="description" content="Manage your Alankar Jewellery profile and delivery address.">
+  <title>Alankar Jewellery — My Profile</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="heritage.css?v=7">
+  <link rel="stylesheet" href="midnight.css?v=7">
+  <link rel="stylesheet" href="purple.css?v=8">
+  <link rel="stylesheet" href="auth.css?v=1">
+  <link rel="stylesheet" href="checkout.css?v=1">
+  <script src="auth.js?v=1" defer></script>
+  <script src="profile.js?v=1" defer></script>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true"><defs><filter id="logo-matte" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 5 0 0 -0.16"/></filter></defs></svg>
+<header class="header scrolled" id="header">
+  <div class="nav-start">
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="index.html#signature">Jewellery</a>
+      <a href="/collections.html">Collections</a>
+      <a href="index.html#diamonds">The diamond salon</a>
+      <a href="index.html#sip">Gold &amp; Silver SIP</a>
+    </nav>
+  </div>
+  <a href="index.html#home" class="wordmark brand-logo-link" aria-label="Alankar Jewellery home">
+    <img class="alankar-logo" src="assets/alankar-logo.png" width="1290" height="820" alt="Alankar Gold &amp; Diamonds">
+  </a>
+  <div class="nav-end">
+    <span class="auth-nav-slot" id="auth-nav-slot"><a class="auth-nav-link" href="login.html">Login</a></span>
+  </div>
+</header>
+
+<main class="checkout-main" id="main">
+  <section class="checkout-empty" style="width:min(760px,100%); text-align:left;">
+    <p class="eyebrow">Alankar Maison / Account</p>
+    <h1>My <em>Profile.</em></h1>
+    <p style="margin-bottom:20px;">Manage your name, phone number, and saved delivery address.</p>
+
+    <div id="profile-loading" class="checkout-note">Loading your profile…</div>
+    <div id="profile-status" class="auth-status" role="alert" hidden></div>
+
+    <form id="profile-form" class="checkout-form" hidden novalidate>
+      <div class="checkout-grid">
+        <div class="auth-field">
+          <label for="p-name">Full name</label>
+          <div class="auth-input-wrap">
+            <input id="p-name" type="text" autocomplete="name" required>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="p-email">Email address (read-only)</label>
+          <div class="auth-input-wrap">
+            <input id="p-email" type="email" readonly aria-readonly="true" style="opacity:0.75; cursor:not-allowed;">
+          </div>
+        </div>
+        <div class="auth-field checkout-full">
+          <label for="p-phone">Phone number (optional)</label>
+          <div class="auth-input-wrap">
+            <input id="p-phone" type="tel" autocomplete="tel" placeholder="9876543210">
+          </div>
+        </div>
+        <div class="auth-field checkout-full">
+          <label for="p-street">Street address (optional)</label>
+          <div class="auth-input-wrap">
+            <input id="p-street" type="text" autocomplete="street-address" placeholder="House no., street, landmark">
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="p-city">City (optional)</label>
+          <div class="auth-input-wrap">
+            <input id="p-city" type="text" autocomplete="address-level2" placeholder="Jaipur">
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="p-state">State (optional)</label>
+          <div class="auth-input-wrap">
+            <input id="p-state" type="text" autocomplete="address-level1" placeholder="Rajasthan">
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="p-pincode">PIN code (optional)</label>
+          <div class="auth-input-wrap">
+            <input id="p-pincode" type="text" autocomplete="postal-code" placeholder="302001">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="button ivory checkout-submit" id="save-profile-btn" style="margin-top:20px;">Save Profile</button>
+    </form>
+
+    <div id="saved-addresses-section" hidden style="margin-top:36px; padding-top:28px; border-top:1px solid #66768c55;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+        <div>
+          <p class="eyebrow" style="margin-bottom:4px;">Delivery Book</p>
+          <h2 style="font-size:28px;">Saved <em>Addresses</em></h2>
+        </div>
+        <button type="button" class="auth-nav-link" id="add-address-btn">+ Add Address</button>
+      </div>
+      <div id="saved-addresses-list" style="display:grid; gap:12px;"></div>
+    </div>
+  </section>
+
+  <dialog id="address-modal" class="finder-dialog">
+    <div class="modal-heading">
+      <div>
+        <p class="eyebrow">Delivery Address</p>
+        <h2 id="address-modal-title">Add <em>Address</em></h2>
+      </div>
+      <button type="button" class="icon" id="close-address-modal" aria-label="Close">✕</button>
+    </div>
+    <div id="address-form-error" class="auth-status error" role="alert" hidden></div>
+    <form id="address-form" class="checkout-form" novalidate>
+      <div class="checkout-grid">
+        <div class="auth-field checkout-full">
+          <label for="addr-label">Label (e.g., Home, Office)</label>
+          <div class="auth-input-wrap"><input id="addr-label" type="text" value="Home"></div>
+        </div>
+        <div class="auth-field checkout-full">
+          <label for="addr-street">Street address</label>
+          <div class="auth-input-wrap"><input id="addr-street" type="text" required></div>
+        </div>
+        <div class="auth-field">
+          <label for="addr-city">City</label>
+          <div class="auth-input-wrap"><input id="addr-city" type="text" required></div>
+        </div>
+        <div class="auth-field">
+          <label for="addr-state">State</label>
+          <div class="auth-input-wrap"><input id="addr-state" type="text" required></div>
+        </div>
+        <div class="auth-field">
+          <label for="addr-pincode">PIN code</label>
+          <div class="auth-input-wrap"><input id="addr-pincode" type="text" required></div>
+        </div>
+        <div class="auth-field" style="justify-content:end;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="addr-default" type="checkbox"> Set as default address
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="button ivory checkout-submit" id="save-address-btn" style="margin-top:20px;">Save Address</button>
+    </form>
+  </dialog>
+</main>
+</body>
+</html>

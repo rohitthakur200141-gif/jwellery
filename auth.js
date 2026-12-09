@@ -24,36 +24,114 @@
     return data;
   }
 
-  function renderNavAuth(user) {
+  const NAV_ICONS = {
+    admin: '<svg class="auth-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>',
+    orders: '<svg class="auth-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+    profile: '<svg class="auth-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>',
+    logout: '<svg class="auth-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+    login: '<svg class="auth-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>'
+  };
+
+  function makeNavAction({ href, label, title, iconKey, extraClass = '' }) {
+    const a = document.createElement('a');
+    a.className = `auth-nav-link ${extraClass}`.trim();
+    a.href = href;
+    a.title = title || label;
+    a.setAttribute('aria-label', title || label);
+    a.innerHTML = `${NAV_ICONS[iconKey] || ''}<span class="auth-nav-label">${escapeHtml(label)}</span>`;
+    return a;
+  }
+
+  function renderNavAuth(user, isAdmin = false) {
     const slot = document.getElementById('auth-nav-slot');
     if (slot) {
+      slot.innerHTML = '';
       if (user) {
         const firstName = (user.name || user.email || 'Member').split(/\s+/)[0];
-        slot.innerHTML = '';
-        const chip = document.createElement('span');
-        chip.className = 'auth-user-chip';
-        chip.title = user.email || user.name || '';
-        chip.textContent = firstName;
+        if (isAdmin) {
+          slot.appendChild(makeNavAction({
+            href: '/admin',
+            label: 'Admin',
+            title: 'Admin Dashboard',
+            iconKey: 'admin',
+            extraClass: 'auth-admin-link auth-icon-collapse auth-mobile-hide'
+          }));
+        }
 
-        const link = document.createElement('a');
-        link.className = 'auth-nav-link';
-        link.href = 'logout.html';
-        link.textContent = 'Logout';
+        slot.appendChild(makeNavAction({
+          href: '/orders.html',
+          label: 'Orders',
+          title: 'My Orders',
+          iconKey: 'orders',
+          extraClass: 'auth-icon-collapse auth-mobile-hide'
+        }));
 
-        slot.append(chip, link);
+        slot.appendChild(makeNavAction({
+          href: '/profile.html',
+          label: firstName,
+          title: `Profile (${firstName})`,
+          iconKey: 'profile',
+          extraClass: 'auth-profile-link auth-icon-collapse'
+        }));
+
+        slot.appendChild(makeNavAction({
+          href: 'logout.html',
+          label: 'Logout',
+          title: 'Logout',
+          iconKey: 'logout',
+          extraClass: 'auth-logout-link auth-icon-collapse auth-mobile-hide'
+        }));
       } else {
-        slot.innerHTML = '<a class="auth-nav-link" href="login.html">Login</a>';
+        slot.appendChild(makeNavAction({
+          href: 'login.html',
+          label: 'Login',
+          title: 'Member Login',
+          iconKey: 'login'
+        }));
       }
     }
 
     const mobileLink = document.getElementById('mobile-auth-link');
     if (mobileLink) {
+      let mobileProfileLink = document.getElementById('mobile-profile-link');
+      let mobileOrdersLink = document.getElementById('mobile-orders-link');
+      let mobileAdminLink = document.getElementById('mobile-admin-link');
+
       if (user) {
+        const firstName = escapeHtml((user.name || 'Account').split(/\s+/)[0]);
+        if (!mobileProfileLink) {
+          mobileProfileLink = document.createElement('a');
+          mobileProfileLink.id = 'mobile-profile-link';
+          mobileProfileLink.href = '/profile.html';
+          mobileProfileLink.innerHTML = 'Profile <span>Account</span>';
+          mobileLink.parentNode?.insertBefore(mobileProfileLink, mobileLink);
+        }
+        if (!mobileOrdersLink) {
+          mobileOrdersLink = document.createElement('a');
+          mobileOrdersLink.id = 'mobile-orders-link';
+          mobileOrdersLink.href = '/orders.html';
+          mobileOrdersLink.innerHTML = 'My Orders <span>Orders</span>';
+          mobileLink.parentNode?.insertBefore(mobileOrdersLink, mobileLink);
+        }
+        if (isAdmin) {
+          if (!mobileAdminLink) {
+            mobileAdminLink = document.createElement('a');
+            mobileAdminLink.id = 'mobile-admin-link';
+            mobileAdminLink.href = '/admin';
+            mobileAdminLink.innerHTML = 'Admin Dashboard <span>Admin</span>';
+            mobileLink.parentNode?.insertBefore(mobileAdminLink, mobileLink);
+          }
+        } else {
+          mobileAdminLink?.remove();
+        }
         mobileLink.href = 'logout.html';
-        mobileLink.innerHTML = `Logout (${escapeHtml((user.name || 'Account').split(/\s+/)[0])}) <span>09</span>`;
+        mobileLink.innerHTML = `Logout (${firstName}) <span>Sign out</span>`;
       } else {
+        mobileProfileLink?.remove();
+        mobileOrdersLink?.remove();
+        mobileAdminLink?.remove();
         mobileLink.href = 'login.html';
-        mobileLink.innerHTML = 'Member Login <span>09</span>';
+        mobileLink.innerHTML = 'Member Login <span>Account</span>';
       }
     }
   }
@@ -71,6 +149,28 @@
     } catch {
       return null;
     }
+  }
+
+  async function checkAdminAccess() {
+    try {
+      const res = await fetch('/api/admin/health', {
+        method: 'GET',
+        credentials: 'same-origin'
+      });
+      return res.status === 200;
+    } catch {
+      return false;
+    }
+  }
+
+  async function syncNavAuth() {
+    const user = await fetchCurrentUser();
+    const isAdmin = user ? await checkAdminAccess() : false;
+    renderNavAuth(user, isAdmin);
+    try {
+      document.dispatchEvent(new CustomEvent('alankar:auth', { detail: { user, isAdmin } }));
+    } catch {}
+    return { user, isAdmin };
   }
 
   function showStatus(el, message, type) {
@@ -218,6 +318,10 @@
     const signedOutView = document.getElementById('logout-complete-view');
     const statusEl = document.getElementById('logout-status');
     const logoutBtn = document.getElementById('confirm-logout-btn');
+    const cartPrompt = document.getElementById('logout-cart-prompt');
+    const bagCountEl = document.getElementById('logout-bag-count');
+    const moveWishlistBtn = document.getElementById('logout-move-wishlist-btn');
+    const clearCartBtn = document.getElementById('logout-clear-cart-btn');
 
     if (!activeView || !signedOutView) return;
 
@@ -245,15 +349,80 @@
     activeView.hidden = false;
     signedOutView.hidden = true;
 
-    async function performLogout() {
+    let userState = { wishlist: [], unseenWishlist: [], bag: [] };
+
+    async function loadUserCartForLogout() {
+      try {
+        const res = await fetch('/api/profile/storefront-state', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        userState = {
+          wishlist: Array.isArray(data.wishlist) ? data.wishlist : [],
+          unseenWishlist: Array.isArray(data.unseenWishlist) ? data.unseenWishlist : [],
+          bag: Array.isArray(data.bag) ? data.bag : []
+        };
+        const totalQty = userState.bag.reduce((sum, x) => sum + (Number(x.qty) || 1), 0);
+        if (totalQty > 0 && cartPrompt && bagCountEl) {
+          bagCountEl.textContent = String(totalQty);
+          cartPrompt.hidden = false;
+          if (logoutBtn) logoutBtn.hidden = true;
+        }
+      } catch {}
+    }
+
+    loadUserCartForLogout();
+
+    async function clearCartStorage(moveToWishlist) {
+      try {
+        localStorage.removeItem(`AURIELLE-bag:${currentUser.id}`);
+        localStorage.removeItem('AURIELLE-bag');
+      } catch {}
+
+      const payload = { bag: [] };
+      if (moveToWishlist && userState.bag.length) {
+        const wSet = new Set(userState.wishlist);
+        const uSet = new Set(userState.unseenWishlist);
+        for (const item of userState.bag) {
+          if (item && item.id && !wSet.has(item.id)) {
+            wSet.add(item.id);
+            uSet.add(item.id);
+          }
+        }
+        payload.wishlist = [...wSet];
+        payload.unseenWishlist = [...uSet];
+        try {
+          localStorage.setItem(`AURIELLE-favourites:${currentUser.id}`, JSON.stringify(payload.wishlist));
+          localStorage.setItem(`AURIELLE-unseen-wishlist:${currentUser.id}`, JSON.stringify(payload.unseenWishlist));
+        } catch {}
+      }
+
+      try {
+        await fetch('/api/profile/storefront-state', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch {}
+    }
+
+    async function performLogout({ moveToWishlist = false } = {}) {
       clearStatus(statusEl);
+      renderNavAuth(null, false);
       if (logoutBtn) {
         logoutBtn.disabled = true;
         logoutBtn.textContent = 'Signing out…';
       }
+      if (moveWishlistBtn) moveWishlistBtn.disabled = true;
+      if (clearCartBtn) clearCartBtn.disabled = true;
       try {
+        await clearCartStorage(moveToWishlist);
         await apiJson('/logout', { method: 'POST' });
-        renderNavAuth(null);
+        renderNavAuth(null, false);
         showSignedOut(
           'You have been <em>signed out.</em>',
           'Your Alankar Jewellery session has ended securely.'
@@ -264,18 +433,26 @@
           logoutBtn.disabled = false;
           logoutBtn.textContent = 'Sign out';
         }
+        if (moveWishlistBtn) moveWishlistBtn.disabled = false;
+        if (clearCartBtn) clearCartBtn.disabled = false;
       }
     }
 
-    logoutBtn?.addEventListener('click', performLogout);
+    logoutBtn?.addEventListener('click', () => performLogout({ moveToWishlist: false }));
+    clearCartBtn?.addEventListener('click', () => performLogout({ moveToWishlist: false }));
+    moveWishlistBtn?.addEventListener('click', () => performLogout({ moveToWishlist: true }));
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    const user = await fetchCurrentUser();
-    renderNavAuth(user);
+    const { user } = await syncNavAuth();
 
     const page = document.body.dataset.authPage;
     if (page === 'login') initLoginPage(user);
     if (page === 'logout') initLogoutPage(user);
+  });
+
+  window.addEventListener('pageshow', async e => {
+    if (!e.persisted) return;
+    await syncNavAuth();
   });
 })();

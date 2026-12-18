@@ -54,13 +54,50 @@ except ImportError:
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
-VALID_CATEGORIES = ("rings", "necklaces", "earrings", "bracelets")
+CATEGORY_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+DEFAULT_CATEGORIES = (
+    "rings",
+    "necklaces",
+    "earrings",
+    "bracelets",
+    "pendants",
+    "chains",
+    "watch-accessories",
+    "gold-coins",
+    "bangles",
+    "kadas",
+    "anklets",
+    "kids-jewellery",
+    "nose-pins",
+    "solitaires",
+    "mangalsutras",
+    "mens-jewellery",
+)
 CATEGORY_SKU_PREFIX = {
     "rings": "RG",
     "necklaces": "NK",
     "earrings": "ER",
     "bracelets": "BR",
+    "pendants": "PD",
+    "chains": "CH",
+    "watch-accessories": "WA",
+    "gold-coins": "GC",
+    "bangles": "BG",
+    "kadas": "KD",
+    "anklets": "AN",
+    "kids-jewellery": "KJ",
+    "nose-pins": "NP",
+    "solitaires": "SL",
+    "mangalsutras": "MG",
+    "mens-jewellery": "MJ",
 }
+
+
+def _normalize_category_slug(raw: Any) -> str:
+    if not isinstance(raw, str):
+        return ""
+    slug = re.sub(r"[^a-z0-9]+", "-", raw.strip().lower()).strip("-")
+    return slug[:40]
 
 POST_ALLOWED_FIELDS = {
     "id",
@@ -140,7 +177,14 @@ def _generate_unique_id(col: Any, name: str) -> str:
 
 
 def _generate_unique_sku(col: Any, category: str) -> str:
-    prefix = CATEGORY_SKU_PREFIX[category]
+    prefix = CATEGORY_SKU_PREFIX.get(category)
+    if not prefix:
+        parts = [p for p in category.split("-") if p]
+        if len(parts) >= 2:
+            prefix = (parts[0][0] + parts[1][0]).upper()
+        else:
+            letters = re.sub(r"[^A-Z0-9]", "", category.upper())
+            prefix = (letters[:2] or "JW").ljust(2, "X")
     alphabet = string.ascii_uppercase + string.digits
     for _ in range(20):
         suffix = "".join(secrets.choice(alphabet) for _ in range(4))
@@ -200,9 +244,9 @@ def _validate_product_fields(payload: dict[str, Any], *, is_create: bool) -> tup
         cleaned["name"] = name.strip()
 
     if is_create or "category" in payload:
-        category = payload.get("category")
-        if not isinstance(category, str) or category not in VALID_CATEGORIES:
-            return None, f"Category must be one of: {', '.join(VALID_CATEGORIES)}."
+        category = _normalize_category_slug(payload.get("category"))
+        if not category or not CATEGORY_SLUG_RE.fullmatch(category):
+            return None, "Category must contain letters or numbers (e.g. 'anklets' or 'bridal-chokers')."
         cleaned["category"] = category
 
     if is_create or "price" in payload:
@@ -478,10 +522,10 @@ def list_products() -> tuple[Response, int]:
     """List admin-managed jewellery products with optional search, filter, and sort."""
     query: dict[str, Any] = {}
 
-    category = (request.args.get("category") or "").strip().lower()
+    category = _normalize_category_slug(request.args.get("category") or "")
     if category == "diamonds":
         query["high"] = True
-    elif category in VALID_CATEGORIES:
+    elif category and category != "all":
         query["category"] = category
 
     in_stock_param = (request.args.get("inStock") or "").strip().lower()
@@ -509,7 +553,16 @@ def list_products() -> tuple[Response, int]:
         col = get_products_collection()
         docs = list(col.find(query).sort(sort_spec))
         items = [_serialize_product(d) for d in docs]
-        return jsonify({"products": items, "total": len(items)}), 200
+        raw_db_cats = [
+            _normalize_category_slug(c)
+            for c in col.distinct("category")
+            if isinstance(c, str) and c.strip()
+        ]
+        merged_cats = list(DEFAULT_CATEGORIES)
+        for c in sorted(set(raw_db_cats)):
+            if c and c not in merged_cats:
+                merged_cats.append(c)
+        return jsonify({"products": items, "total": len(items), "categories": merged_cats}), 200
     except (PyMongoError, RuntimeError):
         return jsonify({"error": "Database connection unavailable."}), 503
 

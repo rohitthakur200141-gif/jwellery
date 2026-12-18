@@ -20,7 +20,7 @@ except ImportError:
 
 products_bp = Blueprint("products", __name__, url_prefix="/api/products")
 
-VALID_CATEGORIES = ("rings", "necklaces", "earrings", "bracelets")
+CATEGORY_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 PRODUCT_ID_ALIASES: dict[str, str] = {
     "eternelle": "ÉÉternelle",
     "ternelle": "ÉÉternelle",
@@ -32,10 +32,10 @@ def list_public_products() -> tuple[Response, int]:
     """Return customer-visible products from MongoDB with optional filter/search/sort."""
     query: dict[str, Any] = {}
 
-    category = (request.args.get("category") or "").strip().lower()
+    category = re.sub(r"[^a-z0-9]+", "-", (request.args.get("category") or "").strip().lower()).strip("-")
     if category == "diamonds":
         query["high"] = True
-    elif category in VALID_CATEGORIES:
+    elif category and category != "all" and CATEGORY_SLUG_RE.fullmatch(category):
         query["category"] = category
 
     search = (request.args.get("search") or "").strip()

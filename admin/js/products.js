@@ -177,7 +177,71 @@
       return;
     }
     currentProducts = data.products || [];
+    if (Array.isArray(data.categories)) {
+      syncCategoryOptions(data.categories);
+    }
     renderProducts(currentProducts);
+  }
+
+  function formatCategoryLabel(slug) {
+    const known = {
+      'watch-accessories': 'Watch Accessories',
+      'gold-coins': 'Gold Coins',
+      'kids-jewellery': 'Kids Jewellery',
+      'nose-pins': 'Nose Pins',
+      'mens-jewellery': "Men's Jewellery"
+    };
+    if (known[slug]) return known[slug];
+    return String(slug || '')
+      .split('-')
+      .filter(Boolean)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  }
+
+  function syncCategoryOptions(categories) {
+    const filterSel = document.getElementById('prod-category');
+    const formSel = document.getElementById('f-category');
+    if (filterSel) {
+      const prev = filterSel.value;
+      const diamondsOpt = filterSel.querySelector('option[value="diamonds"]');
+      for (const slug of categories) {
+        if (!filterSel.querySelector(`option[value="${CSS.escape(slug)}"]`)) {
+          const opt = document.createElement('option');
+          opt.value = slug;
+          opt.textContent = formatCategoryLabel(slug);
+          filterSel.insertBefore(opt, diamondsOpt || null);
+        }
+      }
+      filterSel.value = prev;
+    }
+    if (formSel) {
+      const prev = formSel.value;
+      const customOpt = formSel.querySelector('option[value="__custom__"]');
+      for (const slug of categories) {
+        if (!formSel.querySelector(`option[value="${CSS.escape(slug)}"]`)) {
+          const opt = document.createElement('option');
+          opt.value = slug;
+          opt.textContent = formatCategoryLabel(slug);
+          formSel.insertBefore(opt, customOpt || null);
+        }
+      }
+      if (prev) formSel.value = prev;
+    }
+  }
+
+  function toggleCustomCategoryInput() {
+    const sel = document.getElementById('f-category');
+    const customInput = document.getElementById('f-custom-category');
+    if (!sel || !customInput) return;
+    const isCustom = sel.value === '__custom__';
+    customInput.hidden = !isCustom;
+    customInput.required = isCustom;
+    if (!isCustom) {
+      customInput.value = '';
+    } else {
+      customInput.focus();
+    }
   }
 
   function openProductModal(product = null) {
@@ -190,7 +254,16 @@
     document.getElementById('product-modal-title').textContent = product ? `Edit ${product.name}` : 'Add Product';
     document.getElementById('f-name').value = product?.name || '';
     document.getElementById('f-sku').value = product?.sku || '';
-    document.getElementById('f-category').value = product?.category || 'rings';
+    const catSel = document.getElementById('f-category');
+    const prodCat = product?.category || 'rings';
+    if (catSel && !catSel.querySelector(`option[value="${CSS.escape(prodCat)}"]`)) {
+      const opt = document.createElement('option');
+      opt.value = prodCat;
+      opt.textContent = formatCategoryLabel(prodCat);
+      catSel.insertBefore(opt, catSel.querySelector('option[value="__custom__"]') || null);
+    }
+    catSel.value = prodCat;
+    toggleCustomCategoryInput();
     document.getElementById('f-price').value = product?.price ?? '';
     document.getElementById('f-discountPrice').value = product?.discountPrice ?? '';
     document.getElementById('f-stockQuantity').value = product?.stockQuantity ?? 0;
@@ -244,9 +317,18 @@
     const dpRaw = document.getElementById('f-discountPrice').value.trim();
     const skuRaw = document.getElementById('f-sku').value.trim();
 
+    const selectedCategory = document.getElementById('f-category').value;
+    const customCategory = document.getElementById('f-custom-category').value.trim();
+    const resolvedCategory = selectedCategory === '__custom__' ? customCategory : selectedCategory;
+    if (!resolvedCategory) {
+      errEl.textContent = 'Please enter a category name.';
+      errEl.hidden = false;
+      return;
+    }
+
     const payload = {
       name: document.getElementById('f-name').value.trim(),
-      category: document.getElementById('f-category').value,
+      category: resolvedCategory,
       price: Number(document.getElementById('f-price').value),
       discountPrice: dpRaw === '' ? null : Number(dpRaw),
       stockQuantity: Number(document.getElementById('f-stockQuantity').value),
@@ -393,6 +475,7 @@
         searchTimer = setTimeout(loadProducts, 250);
       });
       document.getElementById('prod-category').addEventListener('change', loadProducts);
+      document.getElementById('f-category').addEventListener('change', toggleCustomCategoryInput);
       document.getElementById('prod-stock').addEventListener('change', loadProducts);
       document.getElementById('prod-sort').addEventListener('change', loadProducts);
 

@@ -1494,6 +1494,8 @@ DEFAULT_STORE_SETTINGS: dict[str, dict[str, Any]] = {
     "storefront": {
         "announcementEnabled": False,
         "announcementText": "",
+        "announcementLinkLabel": "EXPLORE",
+        "announcementLinkUrl": "/collections.html",
         "showLiveRates": True,
     },
     "orders": {
@@ -1596,6 +1598,25 @@ def _validate_settings_payload(
             if not isinstance(v, str) or len(v.strip()) > 240:
                 return None, "Announcement text must be a string up to 240 characters."
             merged["storefront"]["announcementText"] = v.strip()
+        if "announcementLinkLabel" in sf:
+            v = sf["announcementLinkLabel"]
+            if not isinstance(v, str) or len(v.strip()) > 40:
+                return None, "Announcement link label must be a string up to 40 characters."
+            merged["storefront"]["announcementLinkLabel"] = v.strip()
+        if "announcementLinkUrl" in sf:
+            v = sf["announcementLinkUrl"]
+            if not isinstance(v, str) or len(v.strip()) > 300:
+                return None, "Announcement link URL must be a string up to 300 characters."
+            uv = v.strip()
+            if uv and not (
+                uv.startswith("/")
+                or uv.startswith("#")
+                or uv.startswith("https://")
+                or uv.startswith("http://")
+                or re.fullmatch(r"[A-Za-z0-9_.\-/]+(?:\?[A-Za-z0-9_=&\-]+)?(?:#[A-Za-z0-9_\-]+)?", uv)
+            ):
+                return None, "Announcement link URL must be a safe relative path (e.g. /collections.html) or http(s) URL."
+            merged["storefront"]["announcementLinkUrl"] = uv
 
     if "orders" in payload:
         od = payload["orders"]

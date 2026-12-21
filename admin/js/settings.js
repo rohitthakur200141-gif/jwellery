@@ -32,6 +32,8 @@
     document.getElementById('s-announcement-enabled').checked = Boolean(sf.announcementEnabled);
     document.getElementById('s-show-live-rates').checked = sf.showLiveRates !== false;
     document.getElementById('s-announcement-text').value = sf.announcementText || '';
+    document.getElementById('s-announcement-link-label').value = sf.announcementLinkLabel ?? 'EXPLORE';
+    document.getElementById('s-announcement-link-url').value = sf.announcementLinkUrl ?? '/collections.html';
 
     const od = settings.orders || {};
     document.getElementById('s-cod-enabled').checked = od.codEnabled !== false;
@@ -142,6 +144,8 @@
         storefront: {
           announcementEnabled: document.getElementById('s-announcement-enabled').checked,
           announcementText: document.getElementById('s-announcement-text').value.trim(),
+          announcementLinkLabel: document.getElementById('s-announcement-link-label').value.trim(),
+          announcementLinkUrl: document.getElementById('s-announcement-link-url').value.trim(),
           showLiveRates: document.getElementById('s-show-live-rates').checked
         }
       }, e.currentTarget, 'Save Storefront');

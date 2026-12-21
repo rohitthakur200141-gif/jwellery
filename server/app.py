@@ -123,6 +123,8 @@ def public_settings() -> tuple[Response, int]:
                 "storefront.showLiveRates": 1,
                 "storefront.announcementEnabled": 1,
                 "storefront.announcementText": 1,
+                "storefront.announcementLinkLabel": 1,
+                "storefront.announcementLinkUrl": 1,
                 "orders.maxQtyPerItem": 1,
                 "orders.codEnabled": 1,
             },
@@ -130,6 +132,8 @@ def public_settings() -> tuple[Response, int]:
         show_live_rates = True
         announcement_enabled = False
         announcement_text = ""
+        announcement_link_label = "EXPLORE"
+        announcement_link_url = "/collections.html"
         max_qty_per_item = 10
         cod_enabled = True
         if isinstance(doc, dict):
@@ -141,6 +145,10 @@ def public_settings() -> tuple[Response, int]:
                     announcement_enabled = sf["announcementEnabled"]
                 if isinstance(sf.get("announcementText"), str):
                     announcement_text = sf["announcementText"].strip()
+                if isinstance(sf.get("announcementLinkLabel"), str):
+                    announcement_link_label = sf["announcementLinkLabel"].strip()
+                if isinstance(sf.get("announcementLinkUrl"), str):
+                    announcement_link_url = sf["announcementLinkUrl"].strip()
             od = doc.get("orders")
             if isinstance(od, dict):
                 raw_max = od.get("maxQtyPerItem")
@@ -157,6 +165,8 @@ def public_settings() -> tuple[Response, int]:
                 "showLiveRates": show_live_rates,
                 "announcementEnabled": announcement_enabled,
                 "announcementText": announcement_text,
+                "announcementLinkLabel": announcement_link_label,
+                "announcementLinkUrl": announcement_link_url,
             },
             "orders": {
                 "maxQtyPerItem": max_qty_per_item,

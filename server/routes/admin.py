@@ -21,6 +21,7 @@ try:
     from auth_utils import admin_required
     from db import (
         get_collections_collection,
+        get_customer_stories_collection,
         get_db,
         get_homepage_content_collection,
         get_orders_collection,
@@ -33,6 +34,7 @@ try:
         VALID_PRICING_MODES,
         resolve_effective_price,
     )
+    from routes.customer_stories import ensure_default_customer_stories, serialize_customer_story
     from routes.homepage_content import (
         VALID_HOMEPAGE_SECTION_KEYS,
         get_merged_homepage_content,
@@ -43,6 +45,7 @@ except ImportError:
     from server.auth_utils import admin_required
     from server.db import (
         get_collections_collection,
+        get_customer_stories_collection,
         get_db,
         get_homepage_content_collection,
         get_orders_collection,
@@ -55,6 +58,7 @@ except ImportError:
         VALID_PRICING_MODES,
         resolve_effective_price,
     )
+    from server.routes.customer_stories import ensure_default_customer_stories, serialize_customer_story
     from server.routes.homepage_content import (
         VALID_HOMEPAGE_SECTION_KEYS,
         get_merged_homepage_content,
@@ -1805,3 +1809,193 @@ def update_admin_account() -> tuple[Response, int]:
         }), 200
     except (PyMongoError, RuntimeError):
         return jsonify({"error": "Database connection unavailable."}), 503
+
+
+# ---------------------------------------------------------------------------
+# Admin Customer Stories CRUD & Upload
+# ---------------------------------------------------------------------------
+
+STORY_ALLOWED_FIELDS = {
+    "customerName",
+    "verified",
+    "quote",
+    "image",
+    "productId",
+    "rating",
+    "active",
+    "order",
+}
+
+
+def _validate_story_payload(
+    payload: Any,
+    products_col: Any,
+    *,
+    is_create: bool,
+) -> tuple[dict[str, Any] | None, str | None]:
+    if not isinstance(payload, dict):
+        return None, "Invalid or malformed JSON payload."
+
+    unknown = sorted(k for k in payload.keys() if k not in STORY_ALLOWED_FIELDS)
+    if unknown:
+        return None, f"Unsupported fields: {', '.join(unknown)}."
+
+    cleaned: dict[str, Any] = {}
+
+    if is_create or "customerName" in payload:
+        name = payload.get("customerName")
+        if not isinstance(name, str) or len(name.strip()) < 2 or len(name.strip()) > 80:
+            return None, "Customer name must be between 2 and 80 characters."
+        cleaned["customerName"] = name.strip()
+
+    if is_create or "quote" in payload:
+        quote = payload.get("quote")
+        if not isinstance(quote, str) or len(quote.strip()) < 5 or len(quote.strip()) > 400:
+            return None, "Review quote must be between 5 and 400 characters."
+        cleaned["quote"] = quote.strip()
+
+    if is_create or "productId" in payload:
+        pid = payload.get("productId")
+        if not isinstance(pid, str) or not pid.strip():
+            return None, "Please select a linked product."
+        pid = pid.strip()
+        if not products_col.find_one({"id": pid}, {"_id": 1}):
+            return None, f"Linked product '{pid}' was not found."
+        cleaned["productId"] = pid
+
+    if is_create or "image" in payload:
+        img = payload.get("image", "")
+        if not isinstance(img, str):
+            return None, "Customer photo path must be a string."
+        img = img.strip()
+        if img and not (
+            img.startswith("/uploads/")
+            or img.startswith("uploads/")
+            or img.startswith("/assets/")
+            or img.startswith("assets/")
+            or img.startswith("https://")
+            or img.startswith("http://")
+        ):
+            return None, "Customer photo must be an uploaded image path, assets path, or http(s) URL."
+        cleaned["image"] = img
+
+    if is_create or "rating" in payload:
+        rating = payload.get("rating", 5)
+        if not _is_number(rating) or float(rating) < 1 or float(rating) > 5:
+            return None, "Rating must be a number between 1 and 5."
+        cleaned["rating"] = round(float(rating), 1)
+
+    for bool_k, default_v in (("verified", True), ("active", True)):
+        if bool_k in payload:
+            if not isinstance(payload[bool_k], bool):
+                return None, f"Field '{bool_k}' must be a boolean."
+            cleaned[bool_k] = payload[bool_k]
+        elif is_create:
+            cleaned[bool_k] = default_v
+
+    if "order" in payload or is_create:
+        order_val = payload.get("order", 0)
+        if not _is_int(order_val) or order_val < 0 or order_val > 9999:
+            return None, "Order must be an integer between 0 and 9999."
+        cleaned["order"] = order_val
+
+    return cleaned, None
+
+
+@admin_bp.route("/customer-stories", methods=["GET"])
+@admin_required
+def admin_list_customer_stories() -> tuple[Response, int]:
+    """List all customer stories (active and disabled) for admin management."""
+    try:
+        stories_col = get_customer_stories_collection()
+        products_col = get_products_collection()
+        ensure_default_customer_stories(stories_col)
+        docs = list(stories_col.find({}).sort([("order", ASCENDING), ("createdAt", ASCENDING)]))
+        pids = [d.get("productId") for d in docs if isinstance(d.get("productId"), str)]
+        products_by_id: dict[str, dict[str, Any]] = {}
+        if pids:
+            for p in products_col.find({"id": {"$in": pids}}, {"_id": 0, "id": 1, "name": 1, "image": 1}):
+                products_by_id[p["id"]] = p
+        items = [serialize_customer_story(d, products_by_id) for d in docs]
+        return jsonify({"stories": items, "total": len(items)}), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/customer-stories", methods=["POST"])
+@admin_required
+def admin_create_customer_story() -> tuple[Response, int]:
+    """Create a new customer story linked to an existing product."""
+    payload = request.get_json(silent=True)
+    try:
+        stories_col = get_customer_stories_collection()
+        products_col = get_products_collection()
+        cleaned, err = _validate_story_payload(payload, products_col, is_create=True)
+        if err or cleaned is None:
+            return jsonify({"error": err or "Invalid customer story payload."}), 400
+
+        base_slug = _slugify(cleaned["customerName"])
+        story_id = f"story-{base_slug}-{secrets.token_hex(2)}"
+        now = datetime.now(timezone.utc)
+        doc = {
+            "id": story_id,
+            **cleaned,
+            "createdAt": now,
+            "updatedAt": now,
+        }
+        stories_col.insert_one(doc)
+        prod = products_col.find_one({"id": cleaned["productId"]}, {"_id": 0, "id": 1, "name": 1, "image": 1})
+        p_map = {prod["id"]: prod} if prod else {}
+        return jsonify({"message": "Customer story created.", "story": serialize_customer_story(doc, p_map)}), 201
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/customer-stories/<story_id>", methods=["PUT"])
+@admin_required
+def admin_update_customer_story(story_id: str) -> tuple[Response, int]:
+    """Update or enable/disable an existing customer story."""
+    payload = request.get_json(silent=True)
+    try:
+        stories_col = get_customer_stories_collection()
+        products_col = get_products_collection()
+        existing = stories_col.find_one({"id": story_id})
+        if not existing:
+            return jsonify({"error": "Customer story not found."}), 404
+
+        cleaned, err = _validate_story_payload(payload, products_col, is_create=False)
+        if err or cleaned is None:
+            return jsonify({"error": err or "Invalid customer story payload."}), 400
+        if not cleaned:
+            return jsonify({"error": "No valid fields provided to update."}), 400
+
+        cleaned["updatedAt"] = datetime.now(timezone.utc)
+        stories_col.update_one({"id": story_id}, {"$set": cleaned})
+        updated = stories_col.find_one({"id": story_id}) or existing
+        pid = updated.get("productId", "")
+        prod = products_col.find_one({"id": pid}, {"_id": 0, "id": 1, "name": 1, "image": 1}) if pid else None
+        p_map = {prod["id"]: prod} if prod else {}
+        return jsonify({"message": "Customer story updated.", "story": serialize_customer_story(updated, p_map)}), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/customer-stories/<story_id>", methods=["DELETE"])
+@admin_required
+def admin_delete_customer_story(story_id: str) -> tuple[Response, int]:
+    """Delete a customer story without modifying products or uploaded images."""
+    try:
+        stories_col = get_customer_stories_collection()
+        res = stories_col.delete_one({"id": story_id})
+        if res.deleted_count == 0:
+            return jsonify({"error": "Customer story not found."}), 404
+        return jsonify({"ok": True, "deletedId": story_id}), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Database connection unavailable."}), 503
+
+
+@admin_bp.route("/customer-stories/upload", methods=["POST"])
+@admin_required
+def admin_upload_customer_story_image() -> tuple[Response, int]:
+    """Upload a customer story photo using the shared validated image uploader."""
+    return _save_validated_image()

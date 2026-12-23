@@ -26,6 +26,7 @@ _orders_indexes_ready = False
 _collections_indexes_ready = False
 _homepage_content_indexes_ready = False
 _settings_indexes_ready = False
+_customer_stories_indexes_ready = False
 
 
 def get_mongo_db_name() -> str:
@@ -122,3 +123,15 @@ def get_settings_collection() -> Collection[dict[str, Any]]:
         settings.create_index("settingsKey", unique=True)
         _settings_indexes_ready = True
     return settings
+
+
+def get_customer_stories_collection() -> Collection[dict[str, Any]]:
+    """Return the MongoDB `customer_stories` collection and ensure indexes."""
+    global _customer_stories_indexes_ready
+    stories = get_db()["customer_stories"]
+    if not _customer_stories_indexes_ready:
+        stories.create_index("id", unique=True)
+        stories.create_index("active")
+        stories.create_index("order")
+        _customer_stories_indexes_ready = True
+    return stories

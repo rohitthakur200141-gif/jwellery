@@ -21,6 +21,7 @@ try:
     from routes.admin import admin_bp
     from routes.auth import auth_bp
     from routes.collections import collections_bp
+    from routes.customer_stories import customer_stories_bp
     from routes.homepage_content import homepage_content_bp
     from routes.orders import orders_bp
     from routes.products import products_bp
@@ -30,6 +31,7 @@ except ImportError:
     from server.routes.admin import admin_bp
     from server.routes.auth import auth_bp
     from server.routes.collections import collections_bp
+    from server.routes.customer_stories import customer_stories_bp
     from server.routes.homepage_content import homepage_content_bp
     from server.routes.orders import orders_bp
     from server.routes.products import products_bp
@@ -69,6 +71,7 @@ app.config.update(
 app.register_blueprint(auth_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(collections_bp)
+app.register_blueprint(customer_stories_bp)
 app.register_blueprint(homepage_content_bp)
 app.register_blueprint(orders_bp)
 app.register_blueprint(products_bp)

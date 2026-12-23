@@ -28,6 +28,11 @@ try:
         get_settings_collection,
         get_users_collection,
     )
+    from rates_service import (
+        VALID_METAL_TYPES,
+        VALID_PRICING_MODES,
+        resolve_effective_price,
+    )
     from routes.homepage_content import (
         VALID_HOMEPAGE_SECTION_KEYS,
         get_merged_homepage_content,
@@ -44,6 +49,11 @@ except ImportError:
         get_products_collection,
         get_settings_collection,
         get_users_collection,
+    )
+    from server.rates_service import (
+        VALID_METAL_TYPES,
+        VALID_PRICING_MODES,
+        resolve_effective_price,
     )
     from server.routes.homepage_content import (
         VALID_HOMEPAGE_SECTION_KEYS,
@@ -117,6 +127,11 @@ POST_ALLOWED_FIELDS = {
     "description",
     "stockQuantity",
     "featured",
+    "pricingMode",
+    "metalType",
+    "weightGrams",
+    "makingCharge",
+    "stoneCharge",
 }
 PUT_ALLOWED_FIELDS = POST_ALLOWED_FIELDS - {"id"}
 STRING_FIELDS = ("image", "material", "tag", "gem", "finish", "detail", "description")
@@ -202,16 +217,23 @@ def _is_int(val: Any) -> bool:
     return isinstance(val, int) and not isinstance(val, bool)
 
 
-def _serialize_product(doc: dict[str, Any]) -> dict[str, Any]:
+def _serialize_product(doc: dict[str, Any], rates_map: dict[str, Any] | None = None) -> dict[str, Any]:
     created_at = doc.get("createdAt")
     updated_at = doc.get("updatedAt")
+    effective_price, effective_dp = resolve_effective_price(doc, rates_map)
     return {
         "id": doc.get("id", ""),
         "name": doc.get("name", ""),
         "sku": doc.get("sku", ""),
         "category": doc.get("category", ""),
-        "price": doc.get("price", 0),
-        "discountPrice": doc.get("discountPrice"),
+        "price": effective_price,
+        "basePrice": doc.get("price", 0),
+        "discountPrice": effective_dp,
+        "pricingMode": doc.get("pricingMode", "fixed"),
+        "metalType": doc.get("metalType", ""),
+        "weightGrams": doc.get("weightGrams", 0),
+        "makingCharge": doc.get("makingCharge", 0),
+        "stoneCharge": doc.get("stoneCharge", 0),
         "image": doc.get("image", ""),
         "material": doc.get("material", ""),
         "tag": doc.get("tag", ""),
@@ -249,7 +271,47 @@ def _validate_product_fields(payload: dict[str, Any], *, is_create: bool) -> tup
             return None, "Category must contain letters or numbers (e.g. 'anklets' or 'bridal-chokers')."
         cleaned["category"] = category
 
-    if is_create or "price" in payload:
+    if "pricingMode" in payload or is_create:
+        pm = payload.get("pricingMode", "fixed")
+        if not isinstance(pm, str) or pm not in VALID_PRICING_MODES:
+            return None, f"Pricing mode must be one of: {', '.join(VALID_PRICING_MODES)}."
+        cleaned["pricingMode"] = pm
+
+    if "metalType" in payload or is_create:
+        mt = payload.get("metalType", "")
+        if not isinstance(mt, str):
+            return None, "Metal type must be a string."
+        mt = mt.strip()
+        if cleaned.get("pricingMode") == "live_metal":
+            if mt not in VALID_METAL_TYPES:
+                return None, f"Metal type must be one of: {', '.join(VALID_METAL_TYPES)}."
+        elif mt and mt not in VALID_METAL_TYPES:
+            return None, f"Metal type must be one of: {', '.join(VALID_METAL_TYPES)}."
+        cleaned["metalType"] = mt
+
+    if "weightGrams" in payload or is_create:
+        wg = payload.get("weightGrams", 0)
+        if not _is_number(wg) or wg < 0:
+            return None, "Weight (grams) must be a non-negative number."
+        if cleaned.get("pricingMode") == "live_metal" and wg <= 0:
+            return None, "Weight (grams) must be greater than 0 for live gold/silver pricing."
+        cleaned["weightGrams"] = round(float(wg), 3)
+
+    for charge_field, label in (("makingCharge", "Making charge"), ("stoneCharge", "Stone charge")):
+        if charge_field in payload or is_create:
+            cv = payload.get(charge_field, 0)
+            if cv is None:
+                cv = 0
+            if not _is_number(cv) or cv < 0:
+                return None, f"{label} must be a non-negative number."
+            cleaned[charge_field] = round(float(cv), 2)
+
+    if cleaned.get("pricingMode") == "live_metal":
+        if is_create or "price" not in payload or not payload.get("price"):
+            live_p, _ = resolve_effective_price(cleaned)
+            cleaned["price"] = live_p
+        cleaned["discountPrice"] = None
+    elif is_create or "price" in payload:
         price = payload.get("price")
         if not _is_number(price) or price < 0:
             return None, "Price must be a non-negative number."

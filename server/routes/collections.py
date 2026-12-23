@@ -10,21 +10,27 @@ from pymongo.errors import PyMongoError
 
 try:
     from db import get_collections_collection, get_products_collection
+    from rates_service import resolve_effective_price
 except ImportError:
     from server.db import get_collections_collection, get_products_collection
+    from server.rates_service import resolve_effective_price
 
 collections_bp = Blueprint("collections", __name__, url_prefix="/api/collections")
 
 
-def _serialize_public_product(doc: dict[str, Any]) -> dict[str, Any]:
+def _serialize_public_product(doc: dict[str, Any], rates_map: dict[str, Any] | None = None) -> dict[str, Any]:
     """Serialize a MongoDB product document into safe public storefront fields."""
+    effective_price, effective_dp = resolve_effective_price(doc, rates_map)
     return {
         "id": doc.get("id", ""),
         "name": doc.get("name", ""),
         "sku": doc.get("sku", ""),
         "category": doc.get("category", ""),
-        "price": doc.get("price", 0),
-        "discountPrice": doc.get("discountPrice"),
+        "price": effective_price,
+        "discountPrice": effective_dp,
+        "pricingMode": doc.get("pricingMode", "fixed"),
+        "metalType": doc.get("metalType", ""),
+        "weightGrams": doc.get("weightGrams", 0),
         "image": doc.get("image", ""),
         "material": doc.get("material", ""),
         "tag": doc.get("tag", ""),

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2C104A"><meta name="description" content="Alankar Jewellery. An exploration of fine jewellery, sculptural gold, luminous diamonds and colour. Find the piece that feels like you."><title>Alankar Jewellery — A story in every jewel</title>
 <link rel="icon" type="image/png" sizes="96x96" href="assets/alankar-emblem.png">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="heritage.css?v=7"><link rel="stylesheet" href="midnight.css?v=7"><link rel="stylesheet" href="purple.css?v=21"><link rel="stylesheet" href="auth.css?v=2"><script src="app.js?v=21" defer></script><script src="auth.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="heritage.css?v=7"><link rel="stylesheet" href="midnight.css?v=7"><link rel="stylesheet" href="purple.css?v=32"><link rel="stylesheet" href="auth.css?v=2"><script src="app.js?v=22" defer></script><script src="auth.js?v=2" defer></script>
 
 <script src="campaign-carousel.js?v=2" defer></script>
 </head>
@@ -106,63 +106,63 @@
           <span>Filters</span>
         </button>
         <button type="button" class="rec-tab active" data-rec-cat="all" aria-pressed="true">
-          <img src="assets/alankar-emblem.png" alt="" loading="lazy">
+          <img src="assets/rec-all.png" alt="" loading="lazy">
           <span>All</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="rings" aria-pressed="false">
-          <img src="assets/ring_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-rings.png" alt="" loading="lazy">
           <span>Rings</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="earrings" aria-pressed="false">
-          <img src="assets/earring_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-earrings.png" alt="" loading="lazy">
           <span>Earrings</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="chains" aria-pressed="false">
-          <img src="assets/chain_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-chains.png" alt="" loading="lazy">
           <span>Chains</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="bracelets" aria-pressed="false">
-          <img src="assets/diamond-bracelet.webp" alt="" loading="lazy">
+          <img src="assets/rec-bracelets.png" alt="" loading="lazy">
           <span>Bracelets</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="pendants" aria-pressed="false">
-          <img src="assets/pendant_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-pendants.png" alt="" loading="lazy">
           <span>Pendants</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="necklaces" aria-pressed="false">
-          <img src="assets/necklace_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-necklaces.png" alt="" loading="lazy">
           <span>Necklaces</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="bangles" aria-pressed="false">
-          <img src="assets/bangles_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-bangles.png" alt="" loading="lazy">
           <span>Bangles</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="mangalsutras" aria-pressed="false">
-          <img src="assets/mangelsutra.jpg" alt="" loading="lazy">
+          <img src="assets/rec-mangalsutra.png" alt="" loading="lazy">
           <span>Mangalsutra</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="nose-pins" aria-pressed="false">
-          <img src="assets/nosepin_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-nose.png" alt="" loading="lazy">
           <span>Nose Accessory</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="charms" aria-pressed="false">
-          <img src="assets/diamond-campaign.webp" alt="" loading="lazy">
+          <img src="assets/rec-charms.png" alt="" loading="lazy">
           <span>Charms</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="anklets" aria-pressed="false">
-          <img src="assets/anklet_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-anklets.png" alt="" loading="lazy">
           <span>Anklets</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="maang-tikka" aria-pressed="false">
-          <img src="assets/heritage-hero.webp" alt="" loading="lazy">
+          <img src="assets/rec-maang-tikka.png" alt="" loading="lazy">
           <span>Maang Tikka</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="cufflinks" aria-pressed="false">
-          <img src="assets/men_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-cufflinks.png" alt="" loading="lazy">
           <span>Cufflinks</span>
         </button>
         <button type="button" class="rec-tab" data-rec-cat="watch-accessories" aria-pressed="false">
-          <img src="assets/watch_accesory_.jpg" alt="" loading="lazy">
+          <img src="assets/rec-watch.png" alt="" loading="lazy">
           <span>Watch Accessory</span>
         </button>
       </div>
@@ -230,10 +230,17 @@
       </div>
     </div>
 
-    <div class="rec-products-grid" id="rec-products-grid"></div>
+    <div class="rec-products-wrap">
+      <button type="button" class="rec-scroll-btn rec-scroll-prev" id="rec-scroll-prev" aria-label="Scroll recommended products left" hidden>‹</button>
+      <div class="rec-products-grid" id="rec-products-grid"></div>
+      <button type="button" class="rec-scroll-btn rec-scroll-next" id="rec-scroll-next" aria-label="Scroll recommended products right" hidden>›</button>
+    </div>
     <div class="rec-empty" id="rec-empty" hidden>
       <p id="rec-empty-msg">No pieces match your selected category and filters.</p>
       <button type="button" class="button outline" id="rec-empty-reset">Reset filters</button>
+    </div>
+    <div class="rec-view-all">
+      <a class="button outline rec-view-all-btn" href="/collections.html">View All Products →</a>
     </div>
   </div>
 </section>

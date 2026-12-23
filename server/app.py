@@ -17,6 +17,7 @@ from pymongo.errors import PyMongoError
 
 try:
     from db import get_settings_collection, get_users_collection, ping_db
+    from rates_service import get_live_metal_rates
     from routes.admin import admin_bp
     from routes.auth import auth_bp
     from routes.collections import collections_bp
@@ -25,6 +26,7 @@ try:
     from routes.products import products_bp
 except ImportError:
     from server.db import get_settings_collection, get_users_collection, ping_db
+    from server.rates_service import get_live_metal_rates
     from server.routes.admin import admin_bp
     from server.routes.auth import auth_bp
     from server.routes.collections import collections_bp
@@ -180,40 +182,13 @@ def public_settings() -> tuple[Response, int]:
 
 @app.route("/api/rates", methods=["GET"])
 def rates() -> tuple[Response, int]:
-    """Mirror /api/rates so the full app works when served directly from Flask."""
-    api_key = os.environ.get("GOLDAPI_KEY")
-    if not api_key:
+    """Mirror /api/rates using the shared cached live bullion rate service."""
+    payload = get_live_metal_rates()
+    if payload is not None:
+        return jsonify(payload), 200
+    if not (os.environ.get("GOLDAPI_KEY") or "").strip():
         return jsonify({"error": "GOLDAPI_KEY environment variable is not set"}), 503
-
-    def fetch_metal(symbol: str) -> dict[str, Any]:
-        req = urllib.request.Request(
-            f"https://www.goldapi.io/api/{symbol}/INR",
-            headers={"x-access-token": api_key, "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-
-    try:
-        xau = fetch_metal("XAU")
-        xag = fetch_metal("XAG")
-        gold24 = round(xau.get("price_gram_24k") or (xau["price"] / TROY_OUNCE_GRAMS))
-        gold22 = round(xau.get("price_gram_22k") or (gold24 * 0.916))
-        gold18 = round(xau.get("price_gram_18k") or (gold24 * 0.75))
-        gold9 = round(gold24 * 0.375)
-        silver = round(xag.get("price_gram_24k") or (xag["price"] / TROY_OUNCE_GRAMS))
-        return jsonify({
-            "source": "goldapi.io",
-            "updatedAt": datetime.now(timezone.utc).isoformat(),
-            "rates": {
-                "gold24": gold24,
-                "gold22": gold22,
-                "gold18": gold18,
-                "gold9": gold9,
-                "silver": silver,
-            },
-        }), 200
-    except (urllib.error.URLError, KeyError, ValueError):
-        return jsonify({"error": "Unable to fetch live bullion rates"}), 502
+    return jsonify({"error": "Unable to fetch live bullion rates"}), 502
 
 
 @app.route("/uploads/jewellery/<filename>", methods=["GET"])

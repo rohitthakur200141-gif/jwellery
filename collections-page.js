@@ -57,18 +57,12 @@
         const href = `/collection.html?id=${encodeURIComponent(c.id)}`;
         const banner = resolveImage(c.bannerImage);
         return `
-          <a class="editorial-collection-card" href="${escapeHtml(href)}">
-            <div class="editorial-collection-media">
+          <a class="collection-story-card" href="${escapeHtml(href)}" title="${escapeHtml(c.name)}">
+            <span class="collection-story-ring">
               <img src="${escapeHtml(banner)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.src='${FALLBACK_IMAGE}'">
-              <span class="editorial-collection-badge">${count} ${count === 1 ? 'Piece' : 'Pieces'}</span>
-            </div>
-            <div class="editorial-collection-body">
-              <div>
-                <h2>${escapeHtml(c.name)}</h2>
-                <p>${escapeHtml(c.description || '')}</p>
-              </div>
-              <span class="editorial-collection-cta">Explore Collection →</span>
-            </div>
+              <span class="collection-story-count">${count}</span>
+            </span>
+            <span class="collection-story-name">${escapeHtml(c.name)}</span>
           </a>
         `;
       }).join('');
@@ -215,13 +209,24 @@
       const store = window.AlankarStorefront;
       if (!store) return;
 
+      const rec = typeof store.getRecommendedFilters === 'function' ? store.getRecommendedFilters() : null;
+      const effectiveCat = rec ? rec.category : activeFilter;
+      const minP = rec ? rec.minPrice : 0;
+      const maxP = rec ? rec.maxPrice : Infinity;
+      const purity = rec ? rec.purity : 'all';
+
       const sortVal = sortEl?.value || 'featured';
-      let list = allProducts.filter(p => store.matchesCategory(p, activeFilter));
+      let list = allProducts.filter(p =>
+        store.matchesCategory(p, effectiveCat)
+        && p.price >= minP
+        && p.price <= maxP
+        && (typeof store.matchesPurity === 'function' ? store.matchesPurity(p, purity) : true)
+      );
       if (sortVal === 'price-low') list.sort((a, b) => a.price - b.price);
       if (sortVal === 'price-high') list.sort((a, b) => b.price - a.price);
 
       document.querySelectorAll('[data-all-filter]').forEach(btn => {
-        const isActive = btn.dataset.allFilter === activeFilter;
+        const isActive = btn.dataset.allFilter === effectiveCat;
         btn.classList.toggle('active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
       });
@@ -233,7 +238,7 @@
       if (!list.length) {
         gridEl.innerHTML = '';
         if (statusEl) {
-          statusEl.innerHTML = '<p class="eyebrow">Catalogue</p><h3>No pieces in this category yet.</h3>';
+          statusEl.innerHTML = '<p class="eyebrow">Catalogue</p><h3>No pieces match this category or filter yet.</h3><p>Try selecting another category or resetting filters above.</p>';
           statusEl.hidden = false;
         }
         return;
@@ -280,11 +285,16 @@
       document.querySelectorAll('[data-all-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeFilter = btn.dataset.allFilter || 'all';
-          renderAllProducts();
+          if (typeof store.setRecommendedCategory === 'function') {
+            store.setRecommendedCategory(activeFilter);
+          } else {
+            renderAllProducts();
+          }
         });
       });
       sortEl?.addEventListener('change', renderAllProducts);
       document.addEventListener('alankar:storefront-updated', renderAllProducts);
+      document.addEventListener('alankar:rec-filter-change', renderAllProducts);
       renderAllProducts();
     } catch {
       if (countEl) countEl.textContent = 'Catalogue unavailable';

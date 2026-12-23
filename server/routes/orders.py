@@ -25,8 +25,10 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 try:
     from db import get_orders_collection, get_products_collection, get_settings_collection, get_users_collection
+    from rates_service import get_live_metal_rates, resolve_effective_price
 except ImportError:
     from server.db import get_orders_collection, get_products_collection, get_settings_collection, get_users_collection
+    from server.rates_service import get_live_metal_rates, resolve_effective_price
 
 logger = logging.getLogger(__name__)
 orders_bp = Blueprint("orders", __name__)
@@ -225,8 +227,8 @@ def place_order() -> tuple[Response, int]:
             if qty_by_product[pid] > max_qty:
                 return jsonify({"error": f"Maximum {max_qty} units per product allowed per order."}), 400
 
-            dp = prod.get("discountPrice")
-            unit_price = dp if dp is not None else prod.get("price", 0)
+            eff_price, eff_dp = resolve_effective_price(prod)
+            unit_price = eff_dp if eff_dp is not None else eff_price
             total_amount += unit_price * qty
 
             resolved_items.append({

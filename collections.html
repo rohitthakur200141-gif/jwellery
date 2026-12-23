@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="heritage.css?v=7">
   <link rel="stylesheet" href="midnight.css?v=7">
-  <link rel="stylesheet" href="purple.css?v=8">
+  <link rel="stylesheet" href="purple.css?v=57">
   <link rel="stylesheet" href="auth.css?v=2">
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=22" defer></script>
   <script src="auth.js?v=2" defer></script>
-  <script src="collections-page.js?v=1" defer></script>
+  <script src="collections-page.js?v=2" defer></script>
 </head>
 <body data-collections-page="list">
 <div class="reading-progress" aria-hidden="true"></div>
@@ -58,9 +58,7 @@
 
 <main id="main" class="collections-page-main">
   <header class="collections-editorial-hero">
-    <p class="eyebrow">Alankar Maison / Curated Collections</p>
-    <h1>Stories told in <em>Gold &amp; Light.</em></h1>
-    <p>Discover curated chapters crafted around iconic silhouettes, luminous gemstones, and enduring artistry.</p>
+    <h1 class="collections-stories-heading">Curated <em>Collections</em></h1>
   </header>
 
   <div id="collections-loading" class="collections-state-card" role="status" aria-live="polite">
@@ -79,35 +77,102 @@
     </div>
   </div>
 
-  <section id="collections-showcase-grid" class="collections-showcase-grid" aria-label="Active jewellery collections" hidden></section>
+  <section id="collections-showcase-grid" class="collections-stories-bar" aria-label="Active jewellery collections" hidden></section>
 
-  <section id="all-products-section" class="collections-all-products" aria-labelledby="all-products-title">
-    <div class="heritage-heading">
-      <p class="eyebrow">Alankar Jewellery / Complete Catalogue</p>
-      <h2 id="all-products-title">All <em>Pieces.</em></h2>
-      <span class="ornament">✧</span>
-      <p>Explore every signature ring, necklace, earring, bracelet, and diamond creation.</p>
-    </div>
+  <section class="recommended-section collections-rec-section" id="recommended" aria-labelledby="rec-title">
+    <div class="rec-inner">
+      <h2 class="rec-title" id="rec-title">Recommended for you</h2>
+      <div class="rec-bar-wrap">
+        <div class="rec-strip" role="tablist" aria-label="Recommended categories">
+          <button type="button" class="rec-filter-btn" id="rec-filter-toggle" aria-expanded="false" aria-controls="rec-filter-popover">
+            <span class="rec-filter-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+            </span>
+            <span>Filters</span>
+          </button>
+          <button type="button" class="rec-tab active" data-rec-cat="all" aria-pressed="true"><img src="assets/rec-all.png" alt="" loading="lazy"><span>All</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="rings" aria-pressed="false"><img src="assets/rec-rings.png" alt="" loading="lazy"><span>Rings</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="earrings" aria-pressed="false"><img src="assets/rec-earrings.png" alt="" loading="lazy"><span>Earrings</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="chains" aria-pressed="false"><img src="assets/rec-chains.png" alt="" loading="lazy"><span>Chains</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="bracelets" aria-pressed="false"><img src="assets/rec-bracelets.png" alt="" loading="lazy"><span>Bracelets</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="pendants" aria-pressed="false"><img src="assets/rec-pendants.png" alt="" loading="lazy"><span>Pendants</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="necklaces" aria-pressed="false"><img src="assets/rec-necklaces.png" alt="" loading="lazy"><span>Necklaces</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="bangles" aria-pressed="false"><img src="assets/rec-bangles.png" alt="" loading="lazy"><span>Bangles</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="mangalsutras" aria-pressed="false"><img src="assets/rec-mangalsutra.png" alt="" loading="lazy"><span>Mangalsutra</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="nose-pins" aria-pressed="false"><img src="assets/rec-nose.png" alt="" loading="lazy"><span>Nose Accessory</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="charms" aria-pressed="false"><img src="assets/rec-charms.png" alt="" loading="lazy"><span>Charms</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="anklets" aria-pressed="false"><img src="assets/rec-anklets.png" alt="" loading="lazy"><span>Anklets</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="maang-tikka" aria-pressed="false"><img src="assets/rec-maang-tikka.png" alt="" loading="lazy"><span>Maang Tikka</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="cufflinks" aria-pressed="false"><img src="assets/rec-cufflinks.png" alt="" loading="lazy"><span>Cufflinks</span></button>
+          <button type="button" class="rec-tab" data-rec-cat="watch-accessories" aria-pressed="false"><img src="assets/rec-watch.png" alt="" loading="lazy"><span>Watch Accessory</span></button>
+        </div>
 
-    <div class="collection-toolbar">
-      <div class="category-tabs" aria-label="Filter all jewellery">
-        <button type="button" class="active" data-all-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-all-filter="rings" aria-pressed="false">Rings</button>
-        <button type="button" data-all-filter="necklaces" aria-pressed="false">Necklaces</button>
-        <button type="button" data-all-filter="earrings" aria-pressed="false">Earrings</button>
-        <button type="button" data-all-filter="bracelets" aria-pressed="false">Bracelets</button>
-        <button type="button" data-all-filter="diamonds" aria-pressed="false">Diamonds</button>
+        <div class="rec-filter-popover" id="rec-filter-popover" hidden>
+          <div class="rec-filter-head">
+            <strong>Filters</strong>
+            <button type="button" id="rec-filter-reset">Reset</button>
+          </div>
+          <div class="rec-filter-body">
+            <div class="rec-acc open">
+              <button type="button" class="rec-acc-head" aria-expanded="true">
+                <span>Price</span>
+                <span class="rec-acc-sign" aria-hidden="true">−</span>
+              </button>
+              <div class="rec-acc-panel">
+                <div class="rec-price-sliders">
+                  <input type="range" id="rec-price-min-range" min="0" max="500000" step="500" value="0" aria-label="Minimum price slider">
+                  <input type="range" id="rec-price-max-range" min="0" max="500000" step="500" value="500000" aria-label="Maximum price slider">
+                </div>
+                <div class="rec-price-inputs">
+                  <label><span>Min</span><input type="number" id="rec-price-min" min="0" value="0"></label>
+                  <label><span>Max</span><input type="number" id="rec-price-max" min="0" value="500000"></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="rec-acc open">
+              <button type="button" class="rec-acc-head" aria-expanded="true">
+                <span>Gold Purity &amp; Metal<small>E.g. Yellow Gold, Platinum, 18K &amp; 22K</small></span>
+                <span class="rec-acc-sign" aria-hidden="true">−</span>
+              </button>
+              <div class="rec-acc-panel">
+                <div class="rec-radio-list" id="rec-purity-list">
+                  <label class="rec-radio"><input type="radio" name="rec-purity" value="all" checked><span>All Metals</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-purity" value="yellow-gold"><span>Yellow Gold <small id="rec-cnt-yg">(0)</small></span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-purity" value="platinum"><span>Platinum <small id="rec-cnt-pt">(0)</small></span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-purity" value="18k-22k"><span>18K &amp; 22K <small id="rec-cnt-18k">(0)</small></span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-purity" value="9k-14k"><span>9K &amp; 14K <small id="rec-cnt-9k">(0)</small></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="rec-acc">
+              <button type="button" class="rec-acc-head" aria-expanded="false">
+                <span>Type<small>E.g. Earrings, Rings, Pendants, Necklaces</small></span>
+                <span class="rec-acc-sign" aria-hidden="true">+</span>
+              </button>
+              <div class="rec-acc-panel" hidden>
+                <div class="rec-radio-list" id="rec-type-list">
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="all" checked><span>All Types</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="rings"><span>Rings</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="earrings"><span>Earrings</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="chains"><span>Chains</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="bracelets"><span>Bracelets</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="pendants"><span>Pendants</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="necklaces"><span>Necklaces</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="bangles"><span>Bangles</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="mangalsutras"><span>Mangalsutra</span></label>
+                  <label class="rec-radio"><input type="radio" name="rec-type" value="anklets"><span>Anklets</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="collection-toolbar-right">
-        <span id="all-products-count" class="collection-filtered-count">Loading pieces…</span>
-        <select id="all-products-sort" aria-label="Sort all jewellery">
-          <option value="featured">Featured</option>
-          <option value="price-low">Price: low to high</option>
-          <option value="price-high">Price: high to low</option>
-        </select>
-      </div>
     </div>
+  </section>
 
+  <section id="all-products-section" class="collections-all-products" aria-label="All jewellery pieces">
     <div id="all-products-status" class="collections-state-card" hidden></div>
     <div class="product-grid" id="all-products-grid"></div>
   </section>
